@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1f8a82">
+<title>سجل جمعية بُكرة لينا — المتطوعين والمستفيدين</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+    background: #eef6f5;
+    color: #1f3331;
+    min-height: 100vh;
+  }
+  header {
+    background: linear-gradient(135deg, #1f8a82, #35b3a8);
+    color: #fff;
+    padding: 18px 16px 14px;
+    text-align: center;
+  }
+  header h1 { font-size: 20px; margin-bottom: 4px; }
+  header p { font-size: 13px; opacity: .92; }
+  .offline-badge {
+    display: inline-block;
+    background: rgba(255,255,255,.2);
+    border: 1px solid rgba(255,255,255,.5);
+    border-radius: 20px;
+    padding: 2px 12px;
+    font-size: 12px;
+    margin-top: 8px;
+  }
+  .tabs {
+    display: flex;
+    background: #fff;
+    border-bottom: 2px solid #d6e8e6;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+  .tabs button {
+    flex: 1;
+    padding: 13px 4px;
+    font-size: 15px;
+    font-weight: 700;
+    font-family: inherit;
+    border: none;
+    background: none;
+    color: #5a7572;
+    cursor: pointer;
+    border-bottom: 3px solid transparent;
+  }
+  .tabs button.active { color: #1f8a82; border-bottom-color: #1f8a82; }
+  .wrap { max-width: 860px; margin: 0 auto; padding: 14px; }
+  .card {
+    background: #fff;
+    border-radius: 14px;
+    padding: 16px;
+    margin-bottom: 14px;
+    box-shadow: 0 1px 4px rgba(31,138,130,.10);
+  }
+  .card h2 { font-size: 16px; color: #1f8a82; margin-bottom: 12px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .grid .full { grid-column: 1 / -1; }
+  label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 4px; color: #33514e; }
+  input, select, textarea {
+    width: 100%;
+    padding: 10px;
+    font-size: 15px;
+    font-family: inherit;
+    border: 1.5px solid #c9dedb;
+    border-radius: 10px;
+    background: #fbfdfd;
+    color: inherit;
+  }
+  input:focus, select:focus, textarea:focus { outline: 2px solid #35b3a8; border-color: #35b3a8; }
+  textarea { resize: vertical; min-height: 54px; }
+  .btn {
+    display: inline-block;
+    border: none;
+    border-radius: 10px;
+    padding: 12px 18px;
+    font-size: 15px;
+    font-weight: 700;
+    font-family: inherit;
+    cursor: pointer;
+  }
+  .btn-primary { background: #1f8a82; color: #fff; width: 100%; margin-top: 12px; }
+  .btn-primary:active { background: #16665f; }
+  .btn-ghost { background: #e7f2f1; color: #1f8a82; }
+  .btn-danger { background: #fbeaea; color: #b03a3a; }
+  .btn-sm { padding: 7px 12px; font-size: 13px; border-radius: 8px; }
+  .form-actions { display: flex; gap: 8px; margin-top: 12px; }
+  .form-actions .btn-primary { margin-top: 0; flex: 1; }
+  .stats { display: flex; gap: 10px; margin-bottom: 14px; }
+  .stat {
+    flex: 1;
+    background: #fff;
+    border-radius: 12px;
+    padding: 12px;
+    text-align: center;
+    box-shadow: 0 1px 4px rgba(31,138,130,.10);
+  }
+  .stat .num { font-size: 24px; font-weight: 800; color: #1f8a82; }
+  .stat .lbl { font-size: 12px; color: #5a7572; margin-top: 2px; }
+  .search-row { display: flex; gap: 8px; margin-bottom: 10px; }
+  .search-row input { flex: 1; }
+  .table-scroll { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { padding: 9px 8px; text-align: right; border-bottom: 1px solid #e3efed; white-space: nowrap; }
+  th { background: #f0f8f7; color: #1f8a82; font-size: 13px; position: sticky; top: 0; }
+  tr:last-child td { border-bottom: none; }
+  .empty {
+    text-align: center;
+    color: #7b9693;
+    padding: 28px 10px;
+    font-size: 14px;
+  }
+  .row-actions { display: flex; gap: 6px; }
+  .backup-btns { display: grid; gap: 8px; }
+  .note {
+    background: #fff8e6;
+    border: 1px solid #f0dfa8;
+    color: #7a6420;
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-size: 13px;
+    line-height: 1.7;
+    margin-bottom: 14px;
+  }
+  footer { text-align: center; color: #8aa5a2; font-size: 12px; padding: 16px; }
+  @media (max-width: 560px) {
+    .grid { grid-template-columns: 1fr; }
+    header h1 { font-size: 17px; }
+  }
+  @media print {
+    header, .tabs, .card.form-card, .search-row, .row-actions, footer, .no-print { display: none !important; }
+    body { background: #fff; }
+    .card { box-shadow: none; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>جمعية بُكرة لينا لتنمية المجتمع</h1>
+  <p>سجل المتطوعين والمستفيدين</p>
+  <span class="offline-badge">يعمل بدون إنترنت • البيانات محفوظة على جهازك</span>
+</header>
+
+<div class="tabs">
+  <button id="tab-vol" class="active" onclick="switchTab('vol')">المتطوعين</button>
+  <button id="tab-ben" onclick="switchTab('ben')">المستفيدين</button>
+  <button id="tab-backup" onclick="switchTab('backup')">النسخ الاحتياطي</button>
+</div>
+
+<div class="wrap">
+
+  <!-- ===== Volunteers ===== -->
+  <div id="page-vol">
+    <div class="stats">
+      <div class="stat"><div class="num" id="stat-vol">0</div><div class="lbl">متطوع مسجل</div></div>
+    </div>
+    <div class="card form-card">
+      <h2 id="vol-form-title">إضافة متطوع جديد</h2>
+      <div class="grid">
+        <div><label>الاسم *</label><input id="v-name" type="text" placeholder="الاسم بالكامل"></div>
+        <div><label>رقم التليفون</label><input id="v-phone" type="tel" inputmode="tel" placeholder="01xxxxxxxxx"></div>
+        <div><label>المنطقة / العنوان</label><input id="v-area" type="text" placeholder="مثال: الورديان"></div>
+        <div><label>نوع النشاط</label>
+          <select id="v-role">
+            <option value="">اختار...</option>
+            <option>توزيع مساعدات</option>
+            <option>قوافل طبية</option>
+            <option>تنظيم فعاليات</option>
+            <option>إداري ومكتبي</option>
+            <option>دعم نفسي واجتماعي</option>
+            <option>أخرى</option>
+          </select>
+        </div>
+        <div class="full"><label>ملاحظات</label><textarea id="v-notes" placeholder="أيام التطوع، مهارات، أي تفاصيل تانية"></textarea></div>
+      </div>
+      <button class="btn btn-primary" id="vol-save" onclick="saveVol()">حفظ المتطوع</button>
+      <div class="form-actions" id="vol-edit-actions" style="display:none">
+        <button class="btn btn-ghost" onclick="cancelEdit('vol')">إلغاء التعديل</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="search-row">
+        <input id="vol-search" type="search" placeholder="ابحث بالاسم أو التليفون أو المنطقة..." oninput="renderVols()">
+        <button class="btn btn-ghost btn-sm no-print" onclick="window.print()">طباعة</button>
+      </div>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>الاسم</th><th>التليفون</th><th>المنطقة</th><th>النشاط</th><th>ملاحظات</th><th class="no-print"></th></tr></thead>
+          <tbody id="vol-body"></tbody>
+        </table>
+        <div class="empty" id="vol-empty">لسه مفيش متطوعين مسجلين. ابدأ بإضافة أول متطوع فوق.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== Beneficiaries ===== -->
+  <div id="page-ben" style="display:none">
+    <div class="stats">
+      <div class="stat"><div class="num" id="stat-ben">0</div><div class="lbl">مستفيد مسجل</div></div>
+      <div class="stat"><div class="num" id="stat-fam">0</div><div class="lbl">إجمالي أفراد الأسر</div></div>
+    </div>
+    <div class="card form-card">
+      <h2 id="ben-form-title">إضافة مستفيد جديد</h2>
+      <div class="grid">
+        <div><label>الاسم *</label><input id="b-name" type="text" placeholder="الاسم بالكامل"></div>
+        <div><label>الرقم القومي</label><input id="b-nid" type="text" inputmode="numeric" maxlength="14" placeholder="14 رقم"></div>
+        <div><label>رقم التليفون</label><input id="b-phone" type="tel" inputmode="tel" placeholder="01xxxxxxxxx"></div>
+        <div><label>العنوان</label><input id="b-addr" type="text" placeholder="الشارع والمنطقة"></div>
+        <div><label>عدد أفراد الأسرة</label><input id="b-family" type="number" inputmode="numeric" min="1" placeholder="مثال: 4"></div>
+        <div><label>نوع الدعم</label>
+          <select id="b-type">
+            <option value="">اختار...</option>
+            <option>كفالة يتيم</option>
+            <option>أسر المطلقات</option>
+            <option>أسر المسجونين</option>
+            <option>أسر المرضى</option>
+            <option>الأسر المهجورة</option>
+            <option>مساعدات غذائية وعينية</option>
+            <option>أخرى</option>
+          </select>
+        </div>
+        <div class="full"><label>ملاحظات</label><textarea id="b-notes" placeholder="تفاصيل الحالة، تاريخ بدء الدعم، أي حاجة مهمة"></textarea></div>
+      </div>
+      <button class="btn btn-primary" id="ben-save" onclick="saveBen()">حفظ المستفيد</button>
+      <div class="form-actions" id="ben-edit-actions" style="display:none">
+        <button class="btn btn-ghost" onclick="cancelEdit('ben')">إلغاء التعديل</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="search-row">
+        <input id="ben-search" type="search" placeholder="ابحث بالاسم أو الرقم القومي أو نوع الدعم..." oninput="renderBens()">
+        <button class="btn btn-ghost btn-sm no-print" onclick="window.print()">طباعة</button>
+      </div>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>الاسم</th><th>الرقم القومي</th><th>التليفون</th><th>العنوان</th><th>الأفراد</th><th>نوع الدعم</th><th>ملاحظات</th><th class="no-print"></th></tr></thead>
+          <tbody id="ben-body"></tbody>
+        </table>
+        <div class="empty" id="ben-empty">لسه مفيش مستفيدين مسجلين. ابدأ بإضافة أول مستفيد فوق.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== Backup ===== -->
+  <div id="page-backup" style="display:none">
+    <div class="note">
+      البيانات بتتحفظ على الجهاز ده بس. لو هتستخدم البرنامج على اللابتوب والموبايل، كل جهاز هيبقى عليه نسخته.
+      عشان تنقل البيانات من جهاز للتاني: اعمل "تصدير نسخة احتياطية" من الجهاز الأول، ابعت الملف للجهاز التاني (واتساب أو بلوتوث)، وبعدين "استرجاع نسخة".
+      نصيحة: اعمل نسخة احتياطية كل فترة واحتفظ بيها.
+    </div>
+    <div class="card">
+      <h2>النسخ الاحتياطي والاسترجاع</h2>
+      <div class="backup-btns">
+        <button class="btn btn-primary" style="margin-top:0" onclick="exportBackup()">تصدير نسخة احتياطية (ملف كامل)</button>
+        <button class="btn btn-ghost" onclick="document.getElementById('import-file').click()">استرجاع نسخة احتياطية</button>
+        <input id="import-file" type="file" accept=".json,application/json" style="display:none" onchange="importBackup(event)">
+        <button class="btn btn-ghost" onclick="exportCSV('vol')">تصدير المتطوعين Excel (CSV)</button>
+        <button class="btn btn-ghost" onclick="exportCSV('ben')">تصدير المستفيدين Excel (CSV)</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<footer>جمعية بُكرة لينا لتنمية المجتمع — رقم الإشهار 4347/2023</footer>
+
+<script>
+var LS_VOL = 'bokralena_volunteers';
+var LS_BEN = 'bokralena_beneficiaries';
+var editVolId = null;
+var editBenId = null;
+
+function load(key) {
+  try { return JSON.parse(localStorage.getItem(key)) || []; }
+  catch (e) { return []; }
+}
+function save(key, arr) {
+  localStorage.setItem(key, JSON.stringify(arr));
+}
+function uid() {
+  return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+}
+function esc(s) {
+  return String(s == null ? '' : s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+function switchTab(t) {
+  document.getElementById('page-vol').style.display = t === 'vol' ? '' : 'none';
+  document.getElementById('page-ben').style.display = t === 'ben' ? '' : 'none';
+  document.getElementById('page-backup').style.display = t === 'backup' ? '' : 'none';
+  document.getElementById('tab-vol').className = t === 'vol' ? 'active' : '';
+  document.getElementById('tab-ben').className = t === 'ben' ? 'active' : '';
+  document.getElementById('tab-backup').className = t === 'backup' ? 'active' : '';
+}
+
+/* ---------- Volunteers ---------- */
+function saveVol() {
+  var name = document.getElementById('v-name').value.trim();
+  if (!name) { alert('اكتب اسم المتطوع الأول'); return; }
+  var rec = {
+    id: editVolId || uid(),
+    name: name,
+    phone: document.getElementById('v-phone').value.trim(),
+    area: document.getElementById('v-area').value.trim(),
+    role: document.getElementById('v-role').value,
+    notes: document.getElementById('v-notes').value.trim(),
+    date: new Date().toISOString().slice(0, 10)
+  };
+  var arr = load(LS_VOL);
+  if (editVolId) {
+    for (var i = 0; i < arr.length; i++) if (arr[i].id === editVolId) { rec.date = arr[i].date; arr[i] = rec; }
+  } else {
+    arr.push(rec);
+  }
+  save(LS_VOL, arr);
+  cancelEdit('vol');
+  renderVols();
+}
+function renderVols() {
+  var arr = load(LS_VOL);
+  var q = document.getElementById('vol-search').value.trim();
+  var body = document.getElementById('vol-body');
+  body.innerHTML = '';
+  var shown = 0;
+  arr.forEach(function (r) {
+    var hay = (r.name + ' ' + r.phone + ' ' + r.area + ' ' + r.role + ' ' + r.notes);
+    if (q && hay.indexOf(q) === -1) return;
+    shown++;
+    var tr = document.createElement('tr');
+    tr.innerHTML =
+      '<td>' + esc(r.name) + '</td>' +
+      '<td>' + esc(r.phone) + '</td>' +
+      '<td>' + esc(r.area) + '</td>' +
+      '<td>' + esc(r.role) + '</td>' +
+      '<td>' + esc(r.notes) + '</td>' +
+      '<td class="no-print"><div class="row-actions">' +
+      '<button class="btn btn-ghost btn-sm" onclick="editVol(\'' + r.id + '\')">تعديل</button>' +
+      '<button class="btn btn-danger btn-sm" onclick="delVol(\'' + r.id + '\')">مسح</button>' +
+      '</div></td>';
+    body.appendChild(tr);
+  });
+  document.getElementById('vol-empty').style.display = shown ? 'none' : '';
+  document.getElementById('stat-vol').textContent = arr.length;
+}
+function editVol(id) {
+  var arr = load(LS_VOL);
+  for (var i = 0; i < arr.length; i++) {
+    if (arr[i].id === id) {
+      var r = arr[i];
+      document.getElementById('v-name').value = r.name;
+      document.getElementById('v-phone').value = r.phone;
+      document.getElementById('v-area').value = r.area;
+      document.getElementById('v-role').value = r.role;
+      document.getElementById('v-notes').value = r.notes;
+      editVolId = id;
+      document.getElementById('vol-form-title').textContent = 'تعديل بيانات متطوع';
+      document.getElementById('vol-save').textContent = 'حفظ التعديل';
+      document.getElementById('vol-edit-actions').style.display = '';
+      window.scrollTo(0, 0);
+      return;
+    }
+  }
+}
+function delVol(id) {
+  if (!confirm('متأكد إنك عايز تمسح المتطوع ده؟')) return;
+  save(LS_VOL, load(LS_VOL).filter(function (r) { return r.id !== id; }));
+  renderVols();
+}
+
+/* ---------- Beneficiaries ---------- */
+function saveBen() {
+  var name = document.getElementById('b-name').value.trim();
+  if (!name) { alert('اكتب اسم المستفيد الأول'); return; }
+  var rec = {
+    id: editBenId || uid(),
+    name: name,
+    nid: document.getElementById('b-nid').value.trim(),
+    phone: document.getElementById('b-phone').value.trim(),
+    addr: document.getElementById('b-addr').value.trim(),
+    family: document.getElementById('b-family').value.trim(),
+    type: document.getElementById('b-type').value,
+    notes: document.getElementById('b-notes').value.trim(),
+    date: new Date().toISOString().slice(0, 10)
+  };
+  var arr = load(LS_BEN);
+  if (editBenId) {
+    for (var i = 0; i < arr.length; i++) if (arr[i].id === editBenId) { rec.date = arr[i].date; arr[i] = rec; }
+  } else {
+    arr.push(rec);
+  }
+  save(LS_BEN, arr);
+  cancelEdit('ben');
+  renderBens();
+}
+function renderBens() {
+  var arr = load(LS_BEN);
+  var q = document.getElementById('ben-search').value.trim();
+  var body = document.getElementById('ben-body');
+  body.innerHTML = '';
+  var shown = 0, famTotal = 0;
+  arr.forEach(function (r) {
+    var f = parseInt(r.family, 10);
+    if (!isNaN(f)) famTotal += f;
+    var hay = (r.name + ' ' + r.nid + ' ' + r.phone + ' ' + r.addr + ' ' + r.type + ' ' + r.notes);
+    if (q && hay.indexOf(q) === -1) return;
+    shown++;
+    var tr = document.createElement('tr');
+    tr.innerHTML =
+      '<td>' + esc(r.name) + '</td>' +
+      '<td>' + esc(r.nid) + '</td>' +
+      '<td>' + esc(r.phone) + '</td>' +
+      '<td>' + esc(r.addr) + '</td>' +
+      '<td>' + esc(r.family) + '</td>' +
+      '<td>' + esc(r.type) + '</td>' +
+      '<td>' + esc(r.notes) + '</td>' +
+      '<td class="no-print"><div class="row-actions">' +
+      '<button class="btn btn-ghost btn-sm" onclick="editBen(\'' + r.id + '\')">تعديل</button>' +
+      '<button class="btn btn-danger btn-sm" onclick="delBen(\'' + r.id + '\')">مسح</button>' +
+      '</div></td>';
+    body.appendChild(tr);
+  });
+  document.getElementById('ben-empty').style.display = shown ? 'none' : '';
+  document.getElementById('stat-ben').textContent = arr.length;
+  document.getElementById('stat-fam').textContent = famTotal;
+}
+function editBen(id) {
+  var arr = load(LS_BEN);
+  for (var i = 0; i < arr.length; i++) {
+    if (arr[i].id === id) {
+      var r = arr[i];
+      document.getElementById('b-name').value = r.name;
+      document.getElementById('b-nid').value = r.nid;
+      document.getElementById('b-phone').value = r.phone;
+      document.getElementById('b-addr').value = r.addr;
+      document.getElementById('b-family').value = r.family;
+      document.getElementById('b-type').value = r.type;
+      document.getElementById('b-notes').value = r.notes;
+      editBenId = id;
+      document.getElementById('ben-form-title').textContent = 'تعديل بيانات مستفيد';
+      document.getElementById('ben-save').textContent = 'حفظ التعديل';
+      document.getElementById('ben-edit-actions').style.display = '';
+      window.scrollTo(0, 0);
+      return;
+    }
+  }
+}
+function delBen(id) {
+  if (!confirm('متأكد إنك عايز تمسح المستفيد ده؟')) return;
+  save(LS_BEN, load(LS_BEN).filter(function (r) { return r.id !== id; }));
+  renderBens();
+}
+
+function cancelEdit(kind) {
+  if (kind === 'vol') {
+    editVolId = null;
+    ['v-name', 'v-phone', 'v-area', 'v-notes'].forEach(function (i) { document.getElementById(i).value = ''; });
+    document.getElementById('v-role').value = '';
+    document.getElementById('vol-form-title').textContent = 'إضافة متطوع جديد';
+    document.getElementById('vol-save').textContent = 'حفظ المتطوع';
+    document.getElementById('vol-edit-actions').style.display = 'none';
+  } else {
+    editBenId = null;
+    ['b-name', 'b-nid', 'b-phone', 'b-addr', 'b-family', 'b-notes'].forEach(function (i) { document.getElementById(i).value = ''; });
+    document.getElementById('b-type').value = '';
+    document.getElementById('ben-form-title').textContent = 'إضافة مستفيد جديد';
+    document.getElementById('ben-save').textContent = 'حفظ المستفيد';
+    document.getElementById('ben-edit-actions').style.display = 'none';
+  }
+}
+
+/* ---------- Backup / export ---------- */
+function download(filename, content, mime) {
+  var blob = new Blob([content], { type: mime });
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+}
+function today() { return new Date().toISOString().slice(0, 10); }
+function exportBackup() {
+  var data = { app: 'bokra-lena-registry', version: 1, exported: today(),
+    volunteers: load(LS_VOL), beneficiaries: load(LS_BEN) };
+  download('bokra-lena-backup-' + today() + '.json', JSON.stringify(data, null, 2), 'application/json');
+}
+function importBackup(ev) {
+  var file = ev.target.files[0];
+  if (!file) return;
+  var reader = new FileReader();
+  reader.onload = function () {
+    try {
+      var data = JSON.parse(reader.result);
+      if (!data || !Array.isArray(data.volunteers) || !Array.isArray(data.beneficiaries)) {
+        alert('الملف ده مش نسخة احتياطية صحيحة من البرنامج'); return;
+      }
+      if (!confirm('الاسترجاع هيستبدل البيانات الموجودة على الجهاز ده. متأكد؟')) return;
+      save(LS_VOL, data.volunteers);
+      save(LS_BEN, data.beneficiaries);
+      cancelEdit('vol'); cancelEdit('ben');
+      renderVols(); renderBens();
+      alert('تم الاسترجاع بنجاح: ' + data.volunteers.length + ' متطوع و ' + data.beneficiaries.length + ' مستفيد');
+    } catch (e) {
+      alert('حصلت مشكلة في قراءة الملف');
+    }
+  };
+  reader.readAsText(file);
+  ev.target.value = '';
+}
+function csvCell(v) {
+  v = String(v == null ? '' : v);
+  if (/[",\n]/.test(v)) v = '"' + v.replace(/"/g, '""') + '"';
+  return v;
+}
+function exportCSV(kind) {
+  var rows = [];
+  if (kind === 'vol') {
+    rows.push(['الاسم', 'التليفون', 'المنطقة', 'النشاط', 'ملاحظات', 'تاريخ التسجيل']);
+    load(LS_VOL).forEach(function (r) { rows.push([r.name, r.phone, r.area, r.role, r.notes, r.date]); });
+    download('volunteers-' + today() + '.csv', '﻿' + rows.map(function (r) { return r.map(csvCell).join(','); }).join('\n'), 'text/csv;charset=utf-8');
+  } else {
+    rows.push(['الاسم', 'الرقم القومي', 'التليفون', 'العنوان', 'عدد الأفراد', 'نوع الدعم', 'ملاحظات', 'تاريخ التسجيل']);
+    load(LS_BEN).forEach(function (r) { rows.push([r.name, r.nid, r.phone, r.addr, r.family, r.type, r.notes, r.date]); });
+    download('beneficiaries-' + today() + '.csv', '﻿' + rows.map(function (r) { return r.map(csvCell).join(','); }).join('\n'), 'text/csv;charset=utf-8');
+  }
+}
+
+renderVols();
+renderBens();
+</script>
+<script>
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch(function(){});
+}
+</script>
+</body>
+</html>
