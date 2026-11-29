@@ -6,7 +6,7 @@
   var DAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
   var BASE_TYPES = ['مساعدات غذائية', 'مساعدات عينية', 'مساعدة نقدية', 'علاج / كشف طبي', 'ملابس', 'أدوات مدرسية', 'كفالة يتيم', 'أخرى'];
   var VOL_FIELDS = [['name', 'الاسم'], ['phone', 'التليفون'], ['area', 'المنطقة'], ['role', 'النشاط'], ['notes', 'ملاحظات']];
-  var BEN_FIELDS = [['name', 'الاسم'], ['nid', 'الرقم القومي'], ['phone', 'التليفون'], ['addr', 'العنوان'], ['family', 'عدد الأفراد'], ['type', 'نوع الدعم'], ['notes', 'ملاحظات']];
+  var BEN_FIELDS = [['code', 'كود المستفيد'], ['name', 'اسم المستفيد'], ['nid', 'الرقم القومي'], ['addr', 'العنوان'], ['phone', 'رقم الموبايل'], ['husband', 'اسم الزوج'], ['husbandNid', 'الرقم القومي للزوج'], ['marital', 'الحالة الاجتماعية'], ['opinion', 'رأي الباحث الاجتماعي'], ['researchDate', 'تاريخ البحث'], ['notes', 'ملاحظات']];
   var SYN = {
     name: ['اسم', 'name', 'متطوع', 'مستفيد'],
     nid: ['قومي', 'بطاقه', 'هويه', 'nid', 'national', 'id'],
@@ -16,7 +16,13 @@
     role: ['نشاط', 'دور', 'role', 'نوع'],
     family: ['افراد', 'اسره', 'family', 'عدد'],
     type: ['دعم', 'نوع', 'type', 'حاله'],
-    notes: ['ملاحظ', 'notes', 'note', 'تعليق']
+    notes: ['ملاحظ', 'notes', 'note', 'تعليق'],
+    code: ['كود', 'code', 'مسلسل'],
+    husband: ['زوج', 'husband'],
+    husbandNid: ['قومي الزوج', 'بطاقه الزوج', 'قومي'],
+    marital: ['اجتماعيه', 'حاله', 'marital'],
+    opinion: ['راي', 'باحث', 'opinion'],
+    researchDate: ['تاريخ البحث', 'تاريخ']
   };
 
   function $(id) { return document.getElementById(id); }
@@ -76,6 +82,9 @@
     document.body.classList.add('printing');
     setTimeout(function () { window.print(); }, 150);
   }
+  window.__pr = { head: function (title, sub, count) {
+    return '<div class="pr-head">' + (logoSrc() ? '<img src="' + logoSrc() + '">' : '') + '<div><h1>جمعية بُكرة لينا لتنمية المجتمع</h1><p>رقم الإشهار 4347/2023 — ' + E(title) + '</p></div></div><div class="pr-sub">' + (sub ? sub + '<br>' : '') + 'تاريخ الطباعة: ' + dayName(ymd(new Date())) + ' ' + ymd(new Date()) + (count != null ? ' — العدد: ' + count : '') + '</div>'; },
+    show: function (h) { pa.innerHTML = h; document.body.classList.add('printing'); setTimeout(function () { window.print(); }, 500); } };
   window.addEventListener('afterprint', function () { document.body.classList.remove('printing'); pa.innerHTML = ''; });
 
   function filtered(kind) {
@@ -106,7 +115,7 @@
   function xClear(kind) { getExtra()[kind].forEach(function (l, i) { var el = $('x-' + kind + '-' + i); if (el) el.value = ''; }); }
   function xFill(kind, rec) { getExtra()[kind].forEach(function (l, i) { var el = $('x-' + kind + '-' + i); if (el) el.value = (rec.x || {})[l] || ''; }); }
   function renderExtraInputs() {
-    ['vol', 'ben'].forEach(function (kind) {
+    ['vol'].forEach(function (kind) {
       var box = $('xbox-' + kind);
       if (!box) {
         var btn = $(kind === 'vol' ? 'vol-save' : 'ben-save');
@@ -123,7 +132,7 @@
   }
   function renderExtraManager() {
     var x = getExtra(), h = '';
-    ['vol', 'ben'].forEach(function (k) {
+    ['vol'].forEach(function (k) {
       h += '<p style="margin:6px 0;font-weight:700">' + (k === 'vol' ? 'المتطوعين' : 'المستفيدين') + ':</p><div style="margin-bottom:6px">';
       if (!x[k].length) h += '<span class="lock-hint">مفيش حقول إضافية</span>';
       x[k].forEach(function (l, i) { h += '<span class="chip">' + E(l) + ' <a href="#" onclick="delExtra(\'' + k + '\',' + i + ');return false" style="color:#b03a3a;text-decoration:none">✕</a></span>'; });
@@ -189,7 +198,7 @@
   /* ================= Aid log ================= */
   var aidEditId = null, aidBenFilter = '';
   var benMap = {};
-  function benLabel(b) { return b.name + (b.nid ? ' — ' + b.nid : (b.phone ? ' — ' + b.phone : '')); }
+  function benLabel(b) { return (b.code ? b.code + ' — ' : '') + b.name + (b.nid ? ' — ' + b.nid : (b.phone ? ' — ' + b.phone : '')); }
   function refreshBenList() {
     benMap = {}; var dl = $('ben-dl'); var h = '';
     ld('bokralena_beneficiaries', []).forEach(function (b) { var l = benLabel(b); benMap[l] = b; h += '<option value="' + E(l) + '"></option>'; });
@@ -399,6 +408,8 @@
       var best = -1, bs = 0;
       headers.forEach(function (h, i) {
         if (used[i]) return; var nh = norm(h), s = 0;
+        if (nh.indexOf('زوج') !== -1 && f[0] !== 'husband' && f[0] !== 'husbandNid') return;
+        if (f[0] === 'husbandNid' && nh.indexOf('زوج') === -1 && Object.keys(map).indexOf('nid') === -1) return;
         if (nh === norm(f[1])) s = 100;
         else (SYN[f[0]] || []).forEach(function (w, wi) { if (nh.indexOf(w) !== -1) s = Math.max(s, 50 - wi); });
         if (s > bs) { bs = s; best = i; }
@@ -458,6 +469,7 @@
     var rec = { id: uid(), date: today(), x: {} };
     (kind === 'vol' ? VOL_FIELDS : BEN_FIELDS).forEach(function (f) { rec[f[0]] = m[f[0]] != null ? row[m[f[0]]] : ''; });
     if (rec.phone && /^1\d{9}$/.test(rec.phone)) rec.phone = '0' + rec.phone;
+    if (kind === 'ben' && rec.marital) { var nm = norm(rec.marital), mm = ''; [['متزوج', 'متزوجة'], ['ارمل', 'أرملة'], ['مطلق', 'مطلقة'], ['هجر', 'حالة هجر'], ['مرض', 'حالة مرضية']].forEach(function (p) { if (!mm && nm.indexOf(p[0]) !== -1) mm = p[1]; }); rec.marital = mm; }
     if (rec.nid) rec.nid = rec.nid.replace(/\.0+$/, '');
     extraCols.forEach(function (i) { if (row[i]) rec.x[imp.headers[i]] = row[i]; });
     if (!Object.keys(rec.x).length) delete rec.x;
@@ -493,7 +505,7 @@
     if (!added) { alert('مفيش صفوف جديدة تتضاف' + (skipped ? ' (' + skipped + ' مكرر)' : '')); return; }
     if (!confirm('هيتضاف ' + added + ' ' + (kind === 'vol' ? 'متطوع' : 'مستفيد') + (skipped ? ' (وهيتخطى ' + skipped + ' مكرر)' : '') + '. تكمل؟')) return;
     var x = getExtra();
-    ec.forEach(function (i) { var l = imp.headers[i]; if (x[kind].indexOf(l) === -1 && !(kind === 'vol' ? VOL_FIELDS : BEN_FIELDS).some(function (f) { return f[1] === l; })) x[kind].push(l); });
+    ec.forEach(function (i) { var l = imp.headers[i]; if (kind === 'vol' && x[kind].indexOf(l) === -1 && !(kind === 'vol' ? VOL_FIELDS : BEN_FIELDS).some(function (f) { return f[1] === l; })) x[kind].push(l); });
     sv(LS_EXTRA, x); sv(lsKey, arr);
     renderExtraInputs(); renderExtraManager(); refreshBenList();
     $('imp-body').innerHTML = '<p style="color:#1f8a82;font-weight:700;font-size:16px;margin:14px 0">تم الاستيراد ✅<br>اتضاف ' + added + (skipped ? ' — اتخطى ' + skipped + ' مكرر' : '') + (empty ? ' — ' + empty + ' صف من غير اسم' : '') + '</p>';
@@ -541,9 +553,8 @@
   function init() {
     buildAidPage(); buildImportModal();
     wrapSave('vol', 'saveVol', 'bokralena_volunteers', 'editVolId');
-    wrapSave('ben', 'saveBen', 'bokralena_beneficiaries', 'editBenId');
-    wrapEdit('vol', 'editVol', 'bokralena_volunteers'); wrapEdit('ben', 'editBen', 'bokralena_beneficiaries');
-    wrapRender('vol', 'renderVols', 'vol-body', 'bokralena_volunteers'); wrapRender('ben', 'renderBens', 'ben-body', 'bokralena_beneficiaries');
+    wrapEdit('vol', 'editVol', 'bokralena_volunteers');
+    wrapRender('vol', 'renderVols', 'vol-body', 'bokralena_volunteers');
     var oc = window.cancelEdit; window.cancelEdit = function (k) { oc(k); xClear(k); };
     ['vol', 'ben'].forEach(function (k) {
       var row = $(k === 'vol' ? 'vol-search' : 'ben-search').parentNode, pb = row.querySelector('button');
@@ -553,7 +564,7 @@
     });
     var bk = $('page-backup'), card = document.createElement('div'); card.className = 'card';
     card.innerHTML = '<h2>حقول إضافية</h2><p class="lock-hint" style="margin:0 0 8px">لو عايز تزود خانة جديدة في المتطوعين أو المستفيدين (مثلا: الحالة الاجتماعية، الوظيفة...). بتظهر في الفورم والجدول والطباعة والإكسيل.</p>' +
-      '<div class="grid"><div><label>تضيف في</label><select id="extra-kind"><option value="ben">المستفيدين</option><option value="vol">المتطوعين</option></select></div>' +
+      '<div class="grid"><div><label>تضيف في</label><select id="extra-kind"><option value="vol">المتطوعين</option></select></div>' +
       '<div><label>اسم الحقل</label><input id="extra-label" type="text" placeholder="مثال: الحالة الاجتماعية"></div></div>' +
       '<button class="btn btn-primary" onclick="addExtra()">إضافة الحقل</button><div id="extra-list" style="margin-top:12px"></div>';
     bk.appendChild(card);
