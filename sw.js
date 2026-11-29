@@ -1,5 +1,5 @@
-var CACHE = 'bokra-lena-registry-v3';
-var FILES = ['./', './index.html', './manifest.webmanifest', './icon.svg'];
+var CACHE = 'bokra-lena-registry-v4';
+var FILES = ['./', './index.html', './manifest.webmanifest', './icon.svg', './features.js', './beneficiaries.js'];
 self.addEventListener('install', function (e) {
   self.skipWaiting();
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(FILES.map(function (f) { return new Request(f, { cache: 'reload' }); })); }));
