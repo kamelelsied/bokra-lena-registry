@@ -19,6 +19,7 @@
     color: #fff;
     padding: 18px 16px 14px;
     text-align: center;
+    position: relative;
   }
   header h1 { font-size: 20px; margin-bottom: 4px; }
   header p { font-size: 13px; opacity: .92; }
@@ -30,6 +31,19 @@
     padding: 2px 12px;
     font-size: 12px;
     margin-top: 8px;
+  }
+  .lock-btn {
+    position: absolute;
+    top: 14px;
+    left: 12px;
+    background: rgba(255,255,255,.2);
+    border: 1px solid rgba(255,255,255,.5);
+    color: #fff;
+    border-radius: 20px;
+    padding: 5px 14px;
+    font-size: 13px;
+    font-family: inherit;
+    cursor: pointer;
   }
   .tabs {
     display: flex;
@@ -130,6 +144,43 @@
     margin-bottom: 14px;
   }
   footer { text-align: center; color: #8aa5a2; font-size: 12px; padding: 16px; }
+
+  /* ===== Lock screen ===== */
+  .lock-screen {
+    position: fixed;
+    inset: 0;
+    background: linear-gradient(160deg, #1f8a82, #35b3a8);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    z-index: 100;
+  }
+  .lock-card {
+    background: #fff;
+    border-radius: 18px;
+    padding: 26px 20px;
+    width: 100%;
+    max-width: 380px;
+    box-shadow: 0 10px 40px rgba(0,0,0,.25);
+    text-align: center;
+  }
+  .lock-icon { font-size: 42px; margin-bottom: 6px; }
+  .lock-card h1 { font-size: 18px; color: #1f8a82; margin-bottom: 4px; }
+  .lock-card .sub { font-size: 13px; color: #5a7572; margin-bottom: 16px; line-height: 1.7; }
+  .lock-card label { text-align: right; }
+  .lock-card input { margin-bottom: 10px; }
+  .lock-error {
+    display: none;
+    background: #fbeaea;
+    color: #b03a3a;
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-size: 13px;
+    margin-bottom: 10px;
+  }
+  .lock-hint { font-size: 12px; color: #8aa5a2; margin-top: 12px; line-height: 1.8; }
+
   @media (max-width: 560px) {
     .grid { grid-template-columns: 1fr; }
     header h1 { font-size: 17px; }
@@ -143,7 +194,45 @@
 </head>
 <body>
 
+<!-- ===== Lock screen ===== -->
+<div class="lock-screen" id="lock-screen">
+  <div class="lock-card">
+    <div class="lock-icon">🔒</div>
+
+    <div id="lock-setup" style="display:none">
+      <h1>أهلا بيك في سجل جمعية بُكرة لينا</h1>
+      <p class="sub">اعمل اسم مستخدم وكلمة سر للبرنامج.<br>الحساب ده هيبقى حساب <b>المدير</b>، ومنه تقدر تضيف مستخدمين تانيين.</p>
+      <div class="lock-error" id="setup-error"></div>
+      <div style="text-align:right">
+        <label>اسم المستخدم</label>
+        <input id="su-user" type="text" autocomplete="username" placeholder="مثال: kamel">
+        <label>كلمة السر</label>
+        <input id="su-pass" type="password" autocomplete="new-password" placeholder="4 حروف أو أرقام على الأقل">
+        <label>تأكيد كلمة السر</label>
+        <input id="su-pass2" type="password" autocomplete="new-password" placeholder="اكتبها تاني">
+      </div>
+      <button class="btn btn-primary" onclick="doSetup()">حفظ وبدء الاستخدام</button>
+      <p class="lock-hint">اختار كلمة سر تفتكرها كويس — مفيش استرجاع ليها.<br>البيانات وكلمة السر متخزنة على جهازك بس.</p>
+    </div>
+
+    <div id="lock-login" style="display:none">
+      <h1>تسجيل الدخول</h1>
+      <p class="sub">سجل جمعية بُكرة لينا لتنمية المجتمع</p>
+      <div class="lock-error" id="login-error"></div>
+      <div style="text-align:right">
+        <label>اسم المستخدم</label>
+        <input id="li-user" type="text" autocomplete="username">
+        <label>كلمة السر</label>
+        <input id="li-pass" type="password" autocomplete="current-password">
+      </div>
+      <button class="btn btn-primary" onclick="doLogin()">دخول</button>
+      <p class="lock-hint">نسيت كلمة السر؟ ابعتلنا على واتساب: 01555695752</p>
+    </div>
+  </div>
+</div>
+
 <header>
+  <button class="lock-btn" id="lock-btn" onclick="lockApp()" style="display:none">🔒 قفل</button>
   <h1>جمعية بُكرة لينا لتنمية المجتمع</h1>
   <p>سجل المتطوعين والمستفيدين</p>
   <span class="offline-badge">يعمل بدون إنترنت • البيانات محفوظة على جهازك</span>
@@ -153,6 +242,7 @@
   <button id="tab-vol" class="active" onclick="switchTab('vol')">المتطوعين</button>
   <button id="tab-ben" onclick="switchTab('ben')">المستفيدين</button>
   <button id="tab-backup" onclick="switchTab('backup')">النسخ الاحتياطي</button>
+  <button id="tab-users" onclick="switchTab('users')" style="display:none">المستخدمين</button>
 </div>
 
 <div class="wrap">
@@ -259,11 +349,41 @@
     <div class="card">
       <h2>النسخ الاحتياطي والاسترجاع</h2>
       <div class="backup-btns">
-        <button class="btn btn-primary" style="margin-top:0" onclick="exportBackup()">تصدير نسخة احتياطية (ملف كامل)</button>
+        <button class="btn btn-primary" style="margin-top:0" onclick="gmailBackup()">📧 إرسال نسخة احتياطية على الجيميل</button>
+        <button class="btn btn-ghost" onclick="exportBackup()">تصدير نسخة احتياطية (ملف كامل)</button>
         <button class="btn btn-ghost" onclick="document.getElementById('import-file').click()">استرجاع نسخة احتياطية</button>
         <input id="import-file" type="file" accept=".json,application/json" style="display:none" onchange="importBackup(event)">
         <button class="btn btn-ghost" onclick="exportCSV('vol')">تصدير المتطوعين Excel (CSV)</button>
         <button class="btn btn-ghost" onclick="exportCSV('ben')">تصدير المستفيدين Excel (CSV)</button>
+      </div>
+      <p class="lock-hint" id="gmail-note" style="display:none"></p>
+      <p class="lock-hint">زرار الجيميل: على الموبايل هيفتحلك المشاركة، اختار جيميل وابعت النسخة لنفسك. على اللابتوب بينزل الملف ويفتح البريد، أرفق الملف وابعته لنفسك على نفس الإيميل.</p>
+    </div>
+  </div>
+
+  <!-- ===== Users (admin) ===== -->
+  <div id="page-users" style="display:none">
+    <div class="note">
+      إضافة ومسح المستخدمين للمدير بس. كل مستخدم يقدر يفتح البرنامج ويسجل ويعدل البيانات.
+      ملحوظة مهمة: الحسابات بتتخزن على كل جهاز لوحده — لو حد هيدخل من جهاز تاني، اعمله حساب على الجهاز ده برضه.
+    </div>
+    <div class="card form-card">
+      <h2>إضافة مستخدم جديد</h2>
+      <div class="lock-error" id="adduser-error"></div>
+      <div class="grid">
+        <div><label>اسم المستخدم</label><input id="nu-user" type="text" autocomplete="off" placeholder="مثال: ahmed"></div>
+        <div><label>كلمة السر</label><input id="nu-pass" type="password" autocomplete="new-password" placeholder="4 حروف أو أرقام على الأقل"></div>
+        <div class="full"><label>تأكيد كلمة السر</label><input id="nu-pass2" type="password" autocomplete="new-password" placeholder="اكتبها تاني"></div>
+      </div>
+      <button class="btn btn-primary" onclick="addUser()">إضافة المستخدم</button>
+    </div>
+    <div class="card">
+      <h2>المستخدمين المسجلين</h2>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>اسم المستخدم</th><th>الصلاحية</th><th class="no-print"></th></tr></thead>
+          <tbody id="users-body"></tbody>
+        </table>
       </div>
     </div>
   </div>
@@ -275,6 +395,7 @@
 <script>
 var LS_VOL = 'bokralena_volunteers';
 var LS_BEN = 'bokralena_beneficiaries';
+var LS_USERS = 'bokralena_users';
 var editVolId = null;
 var editBenId = null;
 
@@ -294,6 +415,149 @@ function esc(s) {
     .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 }
 
+/* ---------- Auth (client-side lock) ---------- */
+function sha256(str) {
+  return crypto.subtle.digest('SHA-256', new TextEncoder().encode(str)).then(function (buf) {
+    return Array.prototype.map.call(new Uint8Array(buf), function (b) {
+      return ('0' + b.toString(16)).slice(-2);
+    }).join('');
+  });
+}
+function randomSalt() {
+  var arr = new Uint8Array(16);
+  crypto.getRandomValues(arr);
+  return Array.prototype.map.call(arr, function (b) { return ('0' + b.toString(16)).slice(-2); }).join('');
+}
+function getUsers() {
+  try { return JSON.parse(localStorage.getItem(LS_USERS)) || []; }
+  catch (e) { return []; }
+}
+function saveUsers(arr) { localStorage.setItem(LS_USERS, JSON.stringify(arr)); }
+function findUser(u) {
+  var arr = getUsers();
+  for (var i = 0; i < arr.length; i++) if (arr[i].u === u) return arr[i];
+  return null;
+}
+function currentUser() { return sessionStorage.getItem('bl_current') || ''; }
+function isAdmin() {
+  var u = findUser(currentUser());
+  return !!(u && u.role === 'admin');
+}
+function showLock(mode) {
+  document.getElementById('lock-screen').style.display = 'flex';
+  document.getElementById('lock-setup').style.display = mode === 'setup' ? '' : 'none';
+  document.getElementById('lock-login').style.display = mode === 'login' ? '' : 'none';
+  document.getElementById('lock-btn').style.display = 'none';
+  document.getElementById('tab-users').style.display = 'none';
+}
+function unlock() {
+  sessionStorage.setItem('bl_unlocked', '1');
+  document.getElementById('lock-screen').style.display = 'none';
+  document.getElementById('lock-btn').style.display = getUsers().length ? '' : 'none';
+  document.getElementById('tab-users').style.display = isAdmin() ? '' : 'none';
+  renderUsers();
+}
+function lockApp() {
+  sessionStorage.removeItem('bl_unlocked');
+  sessionStorage.removeItem('bl_current');
+  switchTab('vol');
+  showLock('login');
+}
+function showErr(id, msg) {
+  var el = document.getElementById(id);
+  el.textContent = msg;
+  el.style.display = msg ? '' : 'none';
+}
+function doSetup() {
+  var u = document.getElementById('su-user').value.trim();
+  var p = document.getElementById('su-pass').value;
+  var p2 = document.getElementById('su-pass2').value;
+  if (u.length < 3) { showErr('setup-error', 'اسم المستخدم لازم يكون 3 حروف على الأقل'); return; }
+  if (p.length < 4) { showErr('setup-error', 'كلمة السر لازم تكون 4 حروف أو أرقام على الأقل'); return; }
+  if (p !== p2) { showErr('setup-error', 'كلمتا السر مش متطابقتين'); return; }
+  showErr('setup-error', '');
+  var salt = randomSalt();
+  sha256(u + ':' + salt + ':' + p).then(function (h) {
+    var arr = getUsers();
+    arr.push({ u: u, salt: salt, h: h, role: 'admin' });
+    saveUsers(arr);
+    sessionStorage.setItem('bl_current', u);
+    unlock();
+  });
+}
+function doLogin() {
+  var users = getUsers();
+  if (!users.length) { showLock('setup'); return; }
+  var u = document.getElementById('li-user').value.trim();
+  var p = document.getElementById('li-pass').value;
+  var rec = findUser(u);
+  if (!rec) { showErr('login-error', 'اسم المستخدم أو كلمة السر غلط'); return; }
+  sha256(u + ':' + rec.salt + ':' + p).then(function (h) {
+    if (h === rec.h) {
+      showErr('login-error', '');
+      document.getElementById('li-pass').value = '';
+      sessionStorage.setItem('bl_current', u);
+      unlock();
+    } else {
+      showErr('login-error', 'اسم المستخدم أو كلمة السر غلط');
+    }
+  });
+}
+
+/* ---------- User management (admin) ---------- */
+function renderUsers() {
+  var body = document.getElementById('users-body');
+  if (!body) return;
+  var arr = getUsers();
+  var me = currentUser();
+  body.innerHTML = '';
+  arr.forEach(function (r) {
+    var tr = document.createElement('tr');
+    var roleLbl = r.role === 'admin' ? 'مدير' : 'مستخدم';
+    var actions = '';
+    if (isAdmin() && r.u !== me) {
+      actions = '<button class="btn btn-danger btn-sm" onclick="delUser(\'' + esc(r.u) + '\')">مسح</button>';
+    } else if (r.u === me) {
+      actions = '<span style="color:#8aa5a2;font-size:12px">ده حسابك</span>';
+    }
+    tr.innerHTML = '<td>' + esc(r.u) + '</td><td>' + roleLbl + '</td>' +
+      '<td class="no-print">' + actions + '</td>';
+    body.appendChild(tr);
+  });
+}
+function addUser() {
+  if (!isAdmin()) return;
+  var u = document.getElementById('nu-user').value.trim();
+  var p = document.getElementById('nu-pass').value;
+  var p2 = document.getElementById('nu-pass2').value;
+  if (u.length < 3) { showErr('adduser-error', 'اسم المستخدم لازم يكون 3 حروف على الأقل'); return; }
+  if (findUser(u)) { showErr('adduser-error', 'اسم المستخدم ده موجود بالفعل'); return; }
+  if (p.length < 4) { showErr('adduser-error', 'كلمة السر لازم تكون 4 حروف أو أرقام على الأقل'); return; }
+  if (p !== p2) { showErr('adduser-error', 'كلمتا السر مش متطابقتين'); return; }
+  showErr('adduser-error', '');
+  var salt = randomSalt();
+  sha256(u + ':' + salt + ':' + p).then(function (h) {
+    var arr = getUsers();
+    arr.push({ u: u, salt: salt, h: h, role: 'user' });
+    saveUsers(arr);
+    document.getElementById('nu-user').value = '';
+    document.getElementById('nu-pass').value = '';
+    document.getElementById('nu-pass2').value = '';
+    renderUsers();
+  });
+}
+function delUser(u) {
+  if (!isAdmin()) return;
+  if (u === currentUser()) { alert('مينفعش تمسح حسابك وانت داخل بيه'); return; }
+  var arr = getUsers();
+  var rec = null, admins = 0;
+  arr.forEach(function (r) { if (r.u === u) rec = r; if (r.role === 'admin') admins++; });
+  if (rec && rec.role === 'admin' && admins === 1) { alert('لازم يفضل حساب مدير واحد على الأقل'); return; }
+  if (!confirm('متأكد إنك عايز تمسح المستخدم "' + u + '"؟')) return;
+  saveUsers(arr.filter(function (r) { return r.u !== u; }));
+  renderUsers();
+}
+
 function switchTab(t) {
   document.getElementById('page-vol').style.display = t === 'vol' ? '' : 'none';
   document.getElementById('page-ben').style.display = t === 'ben' ? '' : 'none';
@@ -301,6 +565,8 @@ function switchTab(t) {
   document.getElementById('tab-vol').className = t === 'vol' ? 'active' : '';
   document.getElementById('tab-ben').className = t === 'ben' ? 'active' : '';
   document.getElementById('tab-backup').className = t === 'backup' ? 'active' : '';
+  document.getElementById('page-users').style.display = t === 'users' ? '' : 'none';
+  document.getElementById('tab-users').className = t === 'users' ? 'active' : '';
 }
 
 /* ---------- Volunteers ---------- */
@@ -489,10 +755,38 @@ function download(filename, content, mime) {
   setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
 }
 function today() { return new Date().toISOString().slice(0, 10); }
-function exportBackup() {
-  var data = { app: 'bokra-lena-registry', version: 1, exported: today(),
+function backupData() {
+  return { app: 'bokra-lena-registry', version: 1, exported: today(),
     volunteers: load(LS_VOL), beneficiaries: load(LS_BEN) };
-  download('bokra-lena-backup-' + today() + '.json', JSON.stringify(data, null, 2), 'application/json');
+}
+function exportBackup() {
+  download('bokra-lena-backup-' + today() + '.json', JSON.stringify(backupData(), null, 2), 'application/json');
+}
+function gmailBackup() {
+  var note = document.getElementById('gmail-note');
+  var fname = 'bokra-lena-backup-' + today() + '.json';
+  var json = JSON.stringify(backupData(), null, 2);
+  var file;
+  try { file = new File([json], fname, { type: 'application/json' }); } catch (e) { file = null; }
+  if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+    navigator.share({
+      files: [file],
+      title: 'نسخة احتياطية - سجل بكرة لينا',
+      text: 'نسخة احتياطية من سجل جمعية بكرة لينا بتاريخ ' + today() + ' — ابعتها لنفسك على الجيميل واحتفظ بيها.'
+    }).then(function () {
+      note.textContent = 'تم فتح المشاركة. لو اخترت جيميل، ابعت الإيميل لنفسك على elsiedkamel@gmail.com';
+      note.style.display = '';
+    }).catch(function () {});
+  } else {
+    download(fname, json, 'application/json');
+    note.textContent = 'نزل ملف النسخة الاحتياطية (' + fname + '). هيفتحلك البريد دلوقتي: أرفق الملف ده وابعته لنفسك على elsiedkamel@gmail.com';
+    note.style.display = '';
+    var subject = 'نسخة احتياطية - سجل بكرة لينا ' + today();
+    var body = 'أرفق ملف النسخة الاحتياطية اللي نزل على الجهاز: ' + fname;
+    setTimeout(function () {
+      window.location.href = 'mailto:elsiedkamel@gmail.com?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
+    }, 600);
+  }
 }
 function importBackup(ev) {
   var file = ev.target.files[0];
@@ -535,8 +829,18 @@ function exportCSV(kind) {
   }
 }
 
-renderVols();
-renderBens();
+/* ---------- Start: gate behind lock ---------- */
+(function init() {
+  renderVols();
+  renderBens();
+  if (!getUsers().length) {
+    showLock('setup');
+  } else if (sessionStorage.getItem('bl_unlocked') === '1' && findUser(currentUser())) {
+    unlock();
+  } else {
+    showLock('login');
+  }
+})();
 </script>
 <script>
 if ('serviceWorker' in navigator) {
