@@ -90,7 +90,7 @@
     '.pr-kv{display:grid;grid-template-columns:1fr 1fr;gap:4px 16px;font-size:13px;line-height:1.8}' +
     '#big-photo{position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:300;display:none;align-items:center;justify-content:center}#big-photo img{max-width:95%;max-height:95%}' +
     '@media print{.pr-kv{display:grid}.phs img{width:48%}}' +
-    '@media(max-width:560px){.kid{grid-template-columns:1fr 70px}.kid .nidk{grid-column:1/-1}.pf-g,.pr-kv{grid-template-columns:1fr}}';
+    '@media(max-width:560px){.kid{grid-template-columns:1fr 70px}.pf-g,.pr-kv{grid-template-columns:1fr}}';
   document.head.appendChild(css);
   var big = document.createElement('div'); big.id = 'big-photo'; big.onclick = function () { big.style.display = 'none'; };
   big.innerHTML = '<img>'; document.body.appendChild(big);
