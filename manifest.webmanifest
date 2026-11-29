@@ -1,0 +1,20 @@
+{
+  "name": "سجل جمعية بُكرة لينا",
+  "short_name": "سجل بُكرة لينا",
+  "description": "سجل المتطوعين والمستفيدين - يعمل بدون إنترنت",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "dir": "rtl",
+  "lang": "ar",
+  "background_color": "#eef6f5",
+  "theme_color": "#1f8a82",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
