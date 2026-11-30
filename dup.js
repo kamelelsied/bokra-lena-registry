@@ -14,6 +14,11 @@
     var f = window.saveBen; if (typeof f !== 'function' || f.__dup) return;
     var w = function () {
       var name = nameKey(($('b-name') || {}).value), nid = digits(($('b-nid') || {}).value), code = (($('b-code') || {}).value || '').trim();
+      var nidEl = $('b-nid'), hEl = $('b-hnid');
+      if (nidEl) { nidEl.value = digits(nidEl.value); if (nidEl.value.length !== 14) { alert('⛔ الرقم القومي لازم يكون 14 رقم بالظبط (الحالي: ' + nidEl.value.length + ' رقم).'); nidEl.focus(); return; } nid = nidEl.value; }
+      if (hEl && hEl.value.trim()) { hEl.value = digits(hEl.value); if (hEl.value.length !== 14) { alert('⛔ الرقم القومي للزوج لازم يكون 14 رقم بالظبط، أو سيبه فاضي.'); hEl.focus(); return; } }
+      var kids = document.querySelectorAll('#kids .nidk');
+      for (var q = 0; q < kids.length; q++) { if (kids[q].value.trim()) { var kd = digits(kids[q].value); if (kd.length !== 14) { alert('⛔ الرقم القومي لأحد الأولاد لازم يكون 14 رقم بالظبط، أو سيبه فاضي.'); kids[q].focus(); return; } if (kd !== kids[q].value) { kids[q].value = kd; kids[q].dispatchEvent(new Event('input')); } } }
       var arr = ld('bokralena_beneficiaries');
       for (var i = 0; i < arr.length; i++) {
         var b = arr[i];
