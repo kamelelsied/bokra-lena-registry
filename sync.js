@@ -17,7 +17,7 @@
 
   /* ---------- Apps Script source shown to the owner ---------- */
   var SCRIPT = [
-    "// سجل جمعية بكرة لينا - استقبال البيانات من البرنامج",
+    "// جمعية بكرة لينا لتنمية المجتمع - استقبال البيانات من البرنامج",
     "var SECRET = 'غيّرني';  // اكتب هنا كلمة سر طويلة من اختيارك (نفس الكلمة هتكتبها في البرنامج)",
     "var NAMES = { ben: 'المستفيدين', vol: 'المتطوعين', aid: 'المساعدات' };",
     "function out(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }",
@@ -211,7 +211,7 @@
     var card = document.createElement('div'); card.className = 'card'; card.id = 'sync-card';
     card.innerHTML = '<h2>الربط مع جوجل شيت (تجميع كل البيانات عندك)</h2>' +
       '<p class="lock-hint" style="margin:0 0 10px">كل تسجيل أو تعديل على أي جهاز بيتبعت تلقائيا لشيت في حساب جوجل بتاعك لما النت يكون موجود، ولو مفيش نت بيستنى. الإرسال في اتجاه واحد (من الأجهزة للشيت). الصور مش بتتبعت.</p>' +
-      '<div class="note"><b>الإعداد (مرة واحدة من اللابتوب):</b><br>1) افتح sheets.new وانت داخل بحسابك وسمّي الشيت «سجل بكرة لينا».<br>2) من فوق: Extensions (الإضافات) ← Apps Script.<br>3) امسح أي كود موجود، دوس «نسخ الكود» تحت والصقه.<br>4) في أول سطر غيّر كلمة «غيّرني» لكلمة سر طويلة من اختيارك واحفظها.<br>5) دوس Deploy ← New deployment ← النوع Web app ← Execute as: Me ← Who has access: Anyone ← Deploy.<br>6) دوس Authorize ← Advanced ← Go to … (unsafe) ← Allow.<br>7) انسخ رابط Web app (بيخلص بـ /exec) والصقه هنا مع كلمة السر على كل جهاز.</div>' +
+      '<div class="note"><b>الإعداد (مرة واحدة من اللابتوب):</b><br>1) افتح sheets.new وانت داخل بحسابك وسمّي الشيت «جمعية بكرة لينا لتنمية المجتمع».<br>2) من فوق: Extensions (الإضافات) ← Apps Script.<br>3) امسح أي كود موجود، دوس «نسخ الكود» تحت والصقه.<br>4) في أول سطر غيّر كلمة «غيّرني» لكلمة سر طويلة من اختيارك واحفظها.<br>5) دوس Deploy ← New deployment ← النوع Web app ← Execute as: Me ← Who has access: Anyone ← Deploy.<br>6) دوس Authorize ← Advanced ← Go to … (unsafe) ← Allow.<br>7) انسخ رابط Web app (بيخلص بـ /exec) والصقه هنا مع كلمة السر على كل جهاز.</div>' +
       '<button class="btn btn-ghost" onclick="syncCopy()">📋 نسخ الكود</button> <span class="lock-hint" id="sync-copy-res"></span>' +
       '<textarea id="sy-script" readonly style="display:none;height:120px;margin-top:8px;direction:ltr;font-size:11px"></textarea>' +
       '<div class="grid" style="margin-top:12px"><div class="full"><label>رابط Web app</label><input id="sy-url" type="url" dir="ltr" placeholder="https://script.google.com/macros/s/.../exec"></div>' +
