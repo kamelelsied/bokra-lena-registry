@@ -470,7 +470,8 @@
     (kind === 'vol' ? VOL_FIELDS : BEN_FIELDS).forEach(function (f) { rec[f[0]] = m[f[0]] != null ? row[m[f[0]]] : ''; });
     if (rec.phone && /^1\d{9}$/.test(rec.phone)) rec.phone = '0' + rec.phone;
     if (kind === 'ben' && rec.marital) { var nm = norm(rec.marital), mm = ''; [['متزوج', 'متزوجة'], ['ارمل', 'أرملة'], ['مطلق', 'مطلقة'], ['هجر', 'حالة هجر'], ['مرض', 'حالة مرضية']].forEach(function (p) { if (!mm && nm.indexOf(p[0]) !== -1) mm = p[1]; }); rec.marital = mm; }
-    if (rec.nid) rec.nid = rec.nid.replace(/\.0+$/, '');
+    if (rec.nid) { var sn = String(rec.nid).trim(); if (/^[0-9.]+[eE]\+?[0-9]+$/.test(sn)) { var nn = Number(sn); if (isFinite(nn)) sn = nn.toFixed(0); } rec.nid = sn.replace(/\.0+$/, ''); if (window.__dupDigits) rec.nid = window.__dupDigits(rec.nid); }
+    if (rec.husbandNid) { var hd = window.__dupDigits ? window.__dupDigits(String(rec.husbandNid).replace(/\.0+$/, '')) : String(rec.husbandNid); rec.husbandNid = hd.length === 14 ? hd : ''; }
     extraCols.forEach(function (i) { if (row[i]) rec.x[imp.headers[i]] = row[i]; });
     if (!Object.keys(rec.x).length) delete rec.x;
     return rec;
@@ -494,21 +495,22 @@
     var m = curMap(); if (m.name == null) { alert('اربط خانة الاسم الأول'); return; }
     var ec = extraCols(m), kind = imp.kind, lsKey = kind === 'vol' ? 'bokralena_volunteers' : 'bokralena_beneficiaries';
     var arr = ld(lsKey, []), seen = {}; arr.forEach(function (r) { dupKeys(r, kind).forEach(function (x) { seen[x] = 1; }); });
-    var added = 0, skipped = 0, empty = 0;
+    var added = 0, skipped = 0, empty = 0, badId = 0;
     imp.rows.forEach(function (row) {
       var rec = convert(row, m, ec, kind);
       if (!rec.name) { empty++; return; }
+      if (kind === 'ben' && String(rec.nid || '').length !== 14) { badId++; return; }
       var ks = dupKeys(rec, kind);
       if (ks.some(function (x) { return seen[x]; })) { skipped++; return; }
       ks.forEach(function (x) { seen[x] = 1; }); arr.push(rec); added++;
     });
-    if (!added) { alert('مفيش صفوف جديدة تتضاف' + (skipped ? ' (' + skipped + ' مكرر)' : '')); return; }
-    if (!confirm('هيتضاف ' + added + ' ' + (kind === 'vol' ? 'متطوع' : 'مستفيد') + (skipped ? ' (وهيتخطى ' + skipped + ' مكرر)' : '') + '. تكمل؟')) return;
+    if (!added) { alert('مفيش صفوف جديدة تتضاف' + (skipped ? ' (' + skipped + ' مكرر)' : '') + (badId ? ' (' + badId + ' رقم قومي مش 14 رقم)' : '')); return; }
+    if (!confirm('هيتضاف ' + added + ' ' + (kind === 'vol' ? 'متطوع' : 'مستفيد') + (skipped ? ' (وهيتخطى ' + skipped + ' مكرر)' : '') + (badId ? ' (وهيتخطى ' + badId + ' رقمهم القومي مش 14 رقم)' : '') + '. تكمل؟')) return;
     var x = getExtra();
     ec.forEach(function (i) { var l = imp.headers[i]; if (kind === 'vol' && x[kind].indexOf(l) === -1 && !(kind === 'vol' ? VOL_FIELDS : BEN_FIELDS).some(function (f) { return f[1] === l; })) x[kind].push(l); });
     sv(LS_EXTRA, x); sv(lsKey, arr);
     renderExtraInputs(); renderExtraManager(); refreshBenList();
-    $('imp-body').innerHTML = '<p style="color:#1f8a82;font-weight:700;font-size:16px;margin:14px 0">تم الاستيراد ✅<br>اتضاف ' + added + (skipped ? ' — اتخطى ' + skipped + ' مكرر' : '') + (empty ? ' — ' + empty + ' صف من غير اسم' : '') + '</p>';
+    $('imp-body').innerHTML = '<p style="color:#1f8a82;font-weight:700;font-size:16px;margin:14px 0">تم الاستيراد ✅<br>اتضاف ' + added + (skipped ? ' — اتخطى ' + skipped + ' مكرر' : '') + (badId ? ' — اتخطى ' + badId + ' رقمهم القومي مش 14 رقم' : '') + (empty ? ' — ' + empty + ' صف من غير اسم' : '') + '</p>';
   };
 
   /* ================= backup / export overrides ================= */
