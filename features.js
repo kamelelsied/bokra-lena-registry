@@ -455,7 +455,7 @@
         imp.headers.map(function (hd, i) { return '<option value="' + i + '"' + (g.map[f[0]] === i ? ' selected' : '') + '>' + E(hd) + '</option>'; }).join('') + '</select></div>';
     });
     h += '<div class="chk"><input type="checkbox" id="imp-extra" checked onchange="impPrev()"><label style="margin:0">الأعمدة اللي مش مربوطة تتضاف كحقول إضافية</label></div>' +
-      '<div class="chk"><input type="checkbox" id="imp-dup" checked><label style="margin:0">تخطي المكرر (نفس الرقم القومي أو التليفون أو الاسم)</label></div>' +
+      '<div class="chk"><input type="checkbox" id="imp-dup" checked><label style="margin:0">المكرر (نفس الرقم القومي أو الاسم) بيتخطى دايما</label></div>' +
       '<h2>معاينة</h2><div class="prev" id="imp-prev"></div><p id="imp-sum" class="lock-hint"></p>' +
       '<button class="btn btn-primary" onclick="impRun()">استيراد البيانات</button>';
     $('imp-body').innerHTML = h; window.impPrev();
@@ -489,18 +489,18 @@
     $('imp-prev').innerHTML = h + '</tbody></table>';
     $('imp-sum').textContent = m.name == null ? '⚠ لازم تربط خانة «الاسم».' : 'هيتستورد ' + imp.rows.length + ' صف (المعاينة أول 5 بس).';
   };
-  function dupKey(r, kind) { return kind === 'ben' && r.nid ? 'n' + r.nid : r.phone ? 'p' + r.phone : 'm' + norm(r.name); }
+  function dupKeys(r, kind) { var k = [], nd = window.__dupDigits ? window.__dupDigits(r.nid) : (r.nid || ''), nk = window.__dupNameKey ? window.__dupNameKey(r.name) : norm(r.name); if (kind === 'ben' && nd) k.push('n' + nd); if (nk) k.push('m' + nk); return k; }
   window.impRun = function () {
     var m = curMap(); if (m.name == null) { alert('اربط خانة الاسم الأول'); return; }
     var ec = extraCols(m), kind = imp.kind, lsKey = kind === 'vol' ? 'bokralena_volunteers' : 'bokralena_beneficiaries';
-    var arr = ld(lsKey, []), seen = {}; arr.forEach(function (r) { seen[dupKey(r, kind)] = 1; });
+    var arr = ld(lsKey, []), seen = {}; arr.forEach(function (r) { dupKeys(r, kind).forEach(function (x) { seen[x] = 1; }); });
     var added = 0, skipped = 0, empty = 0;
     imp.rows.forEach(function (row) {
       var rec = convert(row, m, ec, kind);
       if (!rec.name) { empty++; return; }
-      var k = dupKey(rec, kind);
-      if ($('imp-dup').checked && seen[k]) { skipped++; return; }
-      seen[k] = 1; arr.push(rec); added++;
+      var ks = dupKeys(rec, kind);
+      if (ks.some(function (x) { return seen[x]; })) { skipped++; return; }
+      ks.forEach(function (x) { seen[x] = 1; }); arr.push(rec); added++;
     });
     if (!added) { alert('مفيش صفوف جديدة تتضاف' + (skipped ? ' (' + skipped + ' مكرر)' : '')); return; }
     if (!confirm('هيتضاف ' + added + ' ' + (kind === 'vol' ? 'متطوع' : 'مستفيد') + (skipped ? ' (وهيتخطى ' + skipped + ' مكرر)' : '') + '. تكمل؟')) return;
