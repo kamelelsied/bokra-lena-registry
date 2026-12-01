@@ -79,11 +79,19 @@
       '<button class="btn btn-primary" onclick="regSubmit()">حفظ</button><p class="lock-hint"><a href="#" onclick="regBack();return false">رجوع لتسجيل الدخول</a></p>';
     card.appendChild(d);
     var li = $('lock-login');
+    if (li) { li.querySelectorAll('.lock-hint').forEach(function (h) { if (/نسيت/.test(h.textContent)) h.innerHTML = '<b>نسيت كلمة السر؟</b><br>لو انت مستخدم عادي: اطلب من المدير «إعادة تعيين كلمة السر».<br>لو انت المدير: <a href="#" onclick="recOpen();return false">استرجاع بكود الاسترجاع</a>'; }); }
+    var rc = document.createElement('div'); rc.id = 'lock-rec'; rc.style.display = 'none';
+    rc.innerHTML = '<h1>استرجاع حساب المدير</h1><p class="sub">اكتب كود الاسترجاع اللي كنت كتبته على ورقة، واختار كلمة سر جديدة. البيانات كلها هتفضل زي ما هي ومش هتتمسح.</p>' +
+      '<div class="lock-error" id="rec-error"></div><div style="text-align:right"><label>كود الاسترجاع</label><input id="rc-code" type="text" dir="ltr" autocomplete="off" placeholder="XXXX-XXXX-XXXX">' +
+      '<label>كلمة السر الجديدة</label><input id="rc-pass" type="password" autocomplete="new-password" placeholder="4 حروف أو أرقام على الأقل">' +
+      '<label>تأكيد كلمة السر</label><input id="rc-pass2" type="password" autocomplete="new-password" placeholder="اكتبها تاني"></div>' +
+      '<button class="btn btn-primary" onclick="recSubmit()">حفظ ودخول</button><p class="lock-hint"><a href="#" onclick="regBack();return false">رجوع لتسجيل الدخول</a></p>';
+    card.appendChild(rc);
     if (li) { var p = document.createElement('p'); p.className = 'lock-hint'; p.innerHTML = '<b>مستخدم جديد؟</b> <a href="#" onclick="regOpen(\'new\');return false">اعمل حسابك من هنا</a>'; li.appendChild(p); }
     var main = $('page-vol'); if (main) { var n = document.createElement('div'); n.id = 'no-perm'; n.className = 'note'; n.style.display = 'none'; n.textContent = 'حسابك لسه ملوش صلاحيات. اطلب من المدير يديك الصلاحية.'; main.parentNode.insertBefore(n, main); }
   }
   var origShowLock = window.showLock;
-  window.showLock = function (mode) { origShowLock(mode); var r = $('lock-reg'); if (r) r.style.display = 'none'; };
+  window.showLock = function (mode) { origShowLock(mode); var r = $('lock-reg'); if (r) r.style.display = 'none'; var r2 = $('lock-rec'); if (r2) r2.style.display = 'none'; };
   window.regOpen = function (mode, user) {
     regMode = mode; regUser = user || '';
     $('lock-login').style.display = 'none'; $('lock-setup').style.display = 'none'; $('lock-reg').style.display = '';
@@ -128,6 +136,71 @@
 
   /* ---- admin screen ---- */
   function selHtml(id, val) { return '<select class="perm-sel" id="' + id + '">' + LV.map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === val ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>'; }
+
+  /* ---- admin recovery code (device-local, never touches the data) ---- */
+  var LS_REC = 'bokralena_recovery';
+  function normCode(c) { return String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); }
+  function getRec() { try { return JSON.parse(localStorage.getItem(LS_REC)); } catch (e) { return null; } }
+  function newCode() {
+    var al = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', a = new Uint8Array(12), o = '';
+    crypto.getRandomValues(a);
+    for (var i = 0; i < 12; i++) { o += al[a[i] % al.length]; if (i % 4 === 3 && i < 11) o += '-'; }
+    return o;
+  }
+  window.recOpen = function () {
+    var ad = getUsers().filter(function (r) { return r.role === 'admin'; })[0];
+    $('lock-login').style.display = 'none'; $('lock-setup').style.display = 'none'; $('lock-reg').style.display = 'none'; $('lock-rec').style.display = '';
+    $('rc-code').value = ''; $('rc-pass').value = ''; $('rc-pass2').value = '';
+    showErr('rec-error', getRec() ? '' : 'الجهاز ده مفيهوش كود استرجاع متعمل قبل كده، فمش هينفع تسترجع من هنا.');
+  };
+  var recFails = 0, recBlockUntil = 0;
+  window.recSubmit = function () {
+    var rec = getRec(), code = normCode($('rc-code').value), p = $('rc-pass').value, p2 = $('rc-pass2').value;
+    if (!rec) { showErr('rec-error', 'الجهاز ده مفيهوش كود استرجاع متعمل قبل كده'); return; }
+    if (Date.now() < recBlockUntil) { showErr('rec-error', 'محاولات غلط كتير، استنى دقيقة وحاول تاني'); return; }
+    if (code.length !== 12) { showErr('rec-error', 'الكود 12 حرف ورقم (XXXX-XXXX-XXXX)'); return; }
+    if (p.length < 4) { showErr('rec-error', 'كلمة السر لازم تكون 4 حروف أو أرقام على الأقل'); return; }
+    if (p !== p2) { showErr('rec-error', 'كلمتا السر مش متطابقتين'); return; }
+    sha256('rec:' + rec.salt + ':' + code).then(function (h) {
+      if (h !== rec.h) { recFails++; if (recFails >= 5) { recBlockUntil = Date.now() + 60000; recFails = 0; } showErr('rec-error', 'كود الاسترجاع غلط'); return; }
+      var arr = getUsers(), ad = arr.filter(function (r) { return r.role === 'admin'; })[0];
+      if (!ad) { showErr('rec-error', 'مفيش حساب مدير على الجهاز'); return; }
+      var salt = randomSalt();
+      sha256(ad.u + ':' + salt + ':' + p).then(function (h2) {
+        ad.salt = salt; ad.h = h2; delete ad.reset; saveUsers(arr); recFails = 0;
+        sessionStorage.setItem('bl_current', ad.u); unlock();
+        alert('تمام. كلمة السر اتغيرت وبياناتك زي ما هي. اسم المدير: ' + ad.u + '\nمن «المستخدمين» اعمل كود استرجاع جديد وسيبه معاك.');
+      });
+    });
+  };
+  window.authMakeRecovery = function () {
+    if (!isAdmin()) return;
+    if (getRec() && !confirm('فيه كود استرجاع قديم. لو عملت جديد القديم هيبطل. كمل؟')) return;
+    var code = newCode(), salt = randomSalt();
+    sha256('rec:' + salt + ':' + normCode(code)).then(function (h) {
+      localStorage.setItem(LS_REC, JSON.stringify({ salt: salt, h: h, at: new Date().toISOString() }));
+      renderUsers();
+      var b = $('rec-show'); if (b) { b.style.display = ''; b.innerHTML = 'كود الاسترجاع بتاعك (هيظهر مرة واحدة بس، اكتبه على ورقة دلوقتي):<div dir="ltr" style="font-size:24px;font-weight:700;letter-spacing:2px;margin:8px 0">' + code + '</div>احتفظ بالورقة في مكان آمن. أي حد معاه الكود ده يقدر يغير كلمة سر المدير.'; }
+    });
+  };
+  window.authChangeOwn = function () {
+    if (!isAdmin()) return;
+    var p = prompt('اكتب كلمة السر الجديدة (4 حروف أو أرقام على الأقل):'); if (p === null) return;
+    if (p.length < 4) { alert('كلمة السر قصيرة'); return; }
+    var p2 = prompt('اكتبها تاني للتأكيد:'); if (p2 !== p) { alert('كلمتا السر مش متطابقتين'); return; }
+    var arr = getUsers(), r = findUser(currentUser()), salt = randomSalt();
+    sha256(r.u + ':' + salt + ':' + p).then(function (h) {
+      arr.forEach(function (x) { if (x.u === r.u) { x.salt = salt; x.h = h; } }); saveUsers(arr); alert('كلمة السر اتغيرت');
+    });
+  };
+  function recBlock() {
+    var has = !!getRec();
+    return '<div class="ul-card' + (has ? '' : ' pend') + '"><b>كود استرجاع المدير</b> · ' + (has ? 'متعمل ✅' : '<span style="color:#b07a00">لسه متعملش ⚠</span>') +
+      '<p class="lock-hint" style="margin:6px 0">لو نسيت كلمة سر المدير، الكود ده بس هو اللي يرجعهالك من غير ما تتمسح أي بيانات. اعمله مرة واكتبه على ورقة.</p>' +
+      '<div id="rec-show" class="note" style="display:none"></div>' +
+      '<div class="row"><button class="btn btn-primary btn-sm" onclick="authMakeRecovery()">' + (has ? 'اعمل كود جديد' : 'اعمل كود استرجاع') + '</button>' +
+      '<button class="btn btn-ghost btn-sm" onclick="authChangeOwn()">غيّر كلمة سري</button></div></div>';
+  }
   function renderUsers() {
     var host = $('auth-card'); if (!host) return;
     if (!isAdmin()) { host.innerHTML = ''; return; }
@@ -145,7 +218,9 @@
         '<button class="btn btn-danger btn-sm" onclick="authDel(' + i + ')">مسح</button></div></div>';
     });
     if (arr.length === 1) html += '<p class="lock-hint">لسه مفيش مستخدمين تانيين. خليهم يدوسوا «مستخدم جديد؟» في شاشة الدخول.</p>';
-    host.innerHTML = html;
+    var keep = $('rec-show') && $('rec-show').style.display !== 'none' ? $('rec-show').innerHTML : '';
+    host.innerHTML = html + recBlock();
+    if (keep) { var rs = $('rec-show'); rs.innerHTML = keep; rs.style.display = ''; }
   }
   window.renderUsers = renderUsers;
   window.authSave = function (i) {
