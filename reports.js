@@ -25,10 +25,13 @@
     return out.sort();
   }
 
+  function normAr(s) {
+    return String(s == null ? '' : s).replace(/[\u064B-\u0652\u0670]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/\s+/g, ' ').trim().toLowerCase();
+  }
   function rows() {
-    var f = $('rep-from') ? $('rep-from').value : '', t = $('rep-to') ? $('rep-to').value : '', ty = $('rep-type') ? $('rep-type').value : '';
+    var f = $('rep-from') ? $('rep-from').value : '', t = $('rep-to') ? $('rep-to').value : '', ty = $('rep-type') ? normAr($('rep-type').value) : '';
     return aidAll().filter(function (a) {
-      if (ty && String(a.type || '') !== ty) return false;
+      if (ty) { var hay = normAr(String(a.type || '') + ' ' + String(a.qty || '') + ' ' + String(a.notes || '')); if (hay.indexOf(ty) === -1) return false; }
       if (f && String(a.date || '') < f) return false;
       if (t && String(a.date || '') > t) return false;
       return true;
@@ -40,7 +43,7 @@
     if (!f && !t) return 'كل الفترات';
     return 'من ' + (f || 'البداية') + ' إلى ' + (t || 'النهاية');
   }
-  function itemText() { var ty = $('rep-type') ? $('rep-type').value : ''; return ty ? ty : 'كل البيانات'; }
+  function itemText() { var ty = $('rep-type') ? String($('rep-type').value).trim() : ''; return ty ? ty : 'كل البيانات'; }
 
   function build() {
     if ($('page-rep') || !document.querySelector('.tabs')) return;
@@ -52,7 +55,7 @@
       '<div class="card"><h2>تقرير المساعدات</h2><div class="grid">' +
       '<div><label>من تاريخ</label><input id="rep-from" type="date" onchange="repRender()"></div>' +
       '<div><label>إلى تاريخ</label><input id="rep-to" type="date" onchange="repRender()"></div>' +
-      '<div class="full"><label>البيان (نوع المساعدة)</label><select id="rep-type" onchange="repRender()"></select></div></div>' +
+      '<div class="full"><label>البيان (نوع المساعدة) - اكتبه بنفسك أو اختار من اللي اتسجل قبل كده</label><input id="rep-type" list="rep-type-dl" type="text" placeholder="مثال: مساعدات غذائية" oninput="repRender()" autocomplete="off"><datalist id="rep-type-dl"></datalist></div></div>' +
       '<div class="form-actions no-print" style="flex-wrap:wrap">' +
       '<button class="btn btn-ghost btn-sm" onclick="repQuick(\'month\')">الشهر الحالي</button>' +
       '<button class="btn btn-ghost btn-sm" onclick="repQuick(\'last\')">الشهر اللي فات</button>' +
@@ -67,6 +70,7 @@
       '<button class="btn btn-primary" onclick="repPrint()">🖨 طباعة التقرير</button>' +
       '<button class="btn btn-ghost" onclick="repExcel()">📊 تصدير إكسيل (xlsx)</button>' +
       '<button class="btn btn-ghost" onclick="repCSV()">📄 تصدير CSV</button></div></div>' +
+      '<div class="card"><h2>تجميع حسب المستفيد</h2><p class="lock-hint" style="margin:0 0 10px">كل مستفيد: صرف إيه، كام مرة، والإجمالي.</p><div class="table-scroll"><table><thead><tr><th>م</th><th>المستفيد</th><th>الرقم القومي</th><th>صرف إيه</th><th>عدد المرات</th><th>الإجمالي</th><th>آخر صرف</th></tr></thead><tbody id="rep-bbody"></tbody></table><div class="empty" id="rep-bempty">مفيش بيانات.</div></div></div>' +
       '<div class="card"><h2>ملخص حسب البيان</h2><div id="rep-sumtbl"></div></div>';
     document.querySelector('.wrap').insertBefore(pg, $('page-backup'));
     fillTypes();
@@ -76,11 +80,27 @@
   }
 
   function fillTypes() {
-    var sel = $('rep-type'); if (!sel) return;
-    var cur = sel.value, o = '<option value="">كل البيانات</option>';
-    typesList().forEach(function (t) { o += '<option value="' + E(t) + '">' + E(t) + '</option>'; });
-    sel.innerHTML = o;
-    if (cur) sel.value = cur;
+    var dl = $('rep-type-dl'); if (!dl) return;
+    dl.innerHTML = typesList().map(function (t) { return '<option value="' + E(t) + '"></option>'; }).join('');
+  }
+
+  function grouped(arr) {
+    var map = {}, order = [];
+    arr.forEach(function (a) {
+      var k = a.benId || a.benName;
+      if (!map[k]) { map[k] = { name: a.benName, nid: a.nid, n: 0, total: 0, anyNum: false, last: '', items: {}, iorder: [] }; order.push(k); }
+      var g = map[k]; g.n++;
+      if (String(a.date) > g.last) g.last = String(a.date);
+      var t = String(a.type || '').trim() || '—';
+      if (!g.items[t]) { g.items[t] = { c: 0, q: [] }; g.iorder.push(t); }
+      g.items[t].c++;
+      var q = String(a.qty || '').trim(); if (q && g.items[t].q.indexOf(q) === -1) g.items[t].q.push(q);
+      var v = num(a.qty); if (v != null) { g.total += v; g.anyNum = true; }
+    });
+    return order.map(function (k) { return map[k]; });
+  }
+  function itemsText(g) {
+    return g.iorder.map(function (t) { var it = g.items[t]; return t + (it.q.length ? ' (' + it.q.join(' / ') + ')' : '') + (it.c > 1 ? ' ×' + it.c : ''); }).join('، ');
   }
 
   window.repRender = function () {
@@ -102,6 +122,12 @@
     order.forEach(function (t) { sh += '<tr><td>' + E(t) + '</td><td>' + g[t].n + '</td><td>' + Object.keys(g[t].p).length + '</td></tr>'; });
     sh += '</tbody></table>';
     $('rep-sumtbl').innerHTML = order.length ? sh : '<div class="empty">مفيش بيانات.</div>';
+    var gs = grouped(arr), gh = '';
+    gs.forEach(function (g, i) {
+      gh += '<tr><td>' + (i + 1) + '</td><td>' + E(g.name) + '</td><td>' + E(g.nid) + '</td><td>' + E(itemsText(g)) + '</td><td>' + g.n + '</td><td>' + (g.anyNum ? (Math.round(g.total * 100) / 100) : '—') + '</td><td>' + E(g.last) + '</td></tr>';
+    });
+    $('rep-bbody').innerHTML = gh;
+    $('rep-bempty').style.display = gs.length ? 'none' : '';
   };
 
   window.repQuick = function (kind) {
@@ -121,9 +147,16 @@
     var headers = ['التاريخ', 'اليوم', 'المستفيد', 'الرقم القومي', 'البيان', 'الكمية / القيمة', 'ملاحظات'];
     var body = arr.map(function (a) { return [a.date, dayName(a.date), a.benName, a.nid, a.type, a.qty, a.notes]; });
     if (window.__pr && window.__pr.head && window.__pr.show) {
+      var gs = grouped(arr);
+      var gHead = ['المستفيد', 'الرقم القومي', 'صرف إيه', 'عدد المرات', 'الإجمالي', 'آخر صرف'];
+      var gRows = gs.map(function (g) { return [g.name, g.nid, itemsText(g), g.n, g.anyNum ? (Math.round(g.total * 100) / 100) : '—', g.last]; });
       window.__pr.show(window.__pr.head('تقرير المساعدات', sub, arr.length) +
         '<table><thead><tr><th>م</th>' + headers.map(function (x) { return '<th>' + E(x) + '</th>'; }).join('') + '</tr></thead><tbody>' +
         body.map(function (r, i) { return '<tr><td>' + (i + 1) + '</td>' + r.map(function (c) { return '<td>' + E(c) + '</td>'; }).join('') + '</tr>'; }).join('') +
+        '</tbody></table>' +
+        '<h2 style="margin:18px 0 8px;font-size:16px">تجميع حسب المستفيد</h2>' +
+        '<table><thead><tr><th>م</th>' + gHead.map(function (x) { return '<th>' + E(x) + '</th>'; }).join('') + '</tr></thead><tbody>' +
+        gRows.map(function (r, i) { return '<tr><td>' + (i + 1) + '</td>' + r.map(function (c) { return '<td>' + E(c) + '</td>'; }).join('') + '</tr>'; }).join('') +
         '</tbody></table>' +
         '<div class="pr-sign"><span>أمين الصندوق / المسؤول: ........................</span><span>اعتماد رئيس مجلس الإدارة: ........................</span></div>');
     } else { window.print(); }
@@ -146,7 +179,7 @@
   };
 
   window.repExcel = function () {
-    var arr = rows();
+    var arr = rows(), head = ['م', 'التاريخ', 'اليوم', 'المستفيد', 'الرقم القومي', 'البيان', 'الكمية / القيمة', 'ملاحظات', 'سجّله'];
     var aoa = [];
     aoa.push(['جمعية بُكرة لينا لتنمية المجتمع']);
     aoa.push(['تقرير المساعدات']);
@@ -155,7 +188,7 @@
     aoa.push(['البيان', itemText()]);
     aoa.push(['تاريخ الطباعة', fileTag()]);
     aoa.push([]);
-    aoa.push(['م', 'التاريخ', 'اليوم', 'المستفيد', 'الرقم القومي', 'البيان', 'الكمية / القيمة', 'ملاحظات', 'سجّله']);
+    aoa.push(head);
     var ppl = {}, sum = 0, anyNum = false;
     arr.forEach(function (a, i) {
       ppl[a.benId || a.benName] = 1;
@@ -166,7 +199,10 @@
     aoa.push(['عدد العمليات', arr.length]);
     aoa.push(['عدد المستفيدين', Object.keys(ppl).length]);
     if (anyNum) aoa.push(['إجمالي القيم الرقمية', Math.round(sum * 100) / 100]);
-    download('تقرير-المساعدات-' + fileTag() + '.xlsx', buildXLSX('تقرير المساعدات', aoa), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    var gs = grouped(arr);
+    var g = [['جمعية بُكرة لينا لتنمية المجتمع'], ['تجميع حسب المستفيد'], ['الفترة', periodText()], ['البيان', itemText()], [], ['م', 'المستفيد', 'الرقم القومي', 'صرف إيه', 'عدد المرات', 'الإجمالي', 'آخر صرف']];
+    gs.forEach(function (x, i) { g.push([i + 1, x.name, x.nid, itemsText(x), x.n, x.anyNum ? (Math.round(x.total * 100) / 100) : '', x.last]); });
+    download('تقرير-المساعدات-' + fileTag() + '.xlsx', buildXLSXMulti([{ name: 'كشف الصرف', aoa: aoa }, { name: 'تجميع المستفيدين', aoa: g }]), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
   };
 
   /* ---------- minimal xlsx writer (stored zip, inline strings) ---------- */
@@ -223,24 +259,26 @@
     all.forEach(function (b) { out.set(b, p); p += b.length; });
     return out;
   }
-  function buildXLSX(sheetName, aoa) {
+  function buildXLSX(sheetName, aoa) { return buildXLSXMulti([{ name: sheetName, aoa: aoa }]); }
+  function buildXLSXMulti(sheets) {
+    var n = sheets.length;
     var ct = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
       '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
       '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
       '<Default Extension="xml" ContentType="application/xml"/>' +
       '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>' +
-      '<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>' +
+      sheets.map(function (sh, i) { return '<Override PartName="/xl/worksheets/sheet' + (i + 1) + '.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'; }).join('') +
       '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>';
     var rels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
       '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
       '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>';
     var wb = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
       '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">' +
-      '<sheets><sheet name="' + xesc(sheetName) + '" sheetId="1" r:id="rId1"/></sheets></workbook>';
+      '<sheets>' + sheets.map(function (sh, i) { return '<sheet name="' + xesc(sh.name) + '" sheetId="' + (i + 1) + '" r:id="rId' + (i + 1) + '"/>'; }).join('') + '</sheets></workbook>';
     var wbr = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
       '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
-      '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>' +
-      '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>';
+      sheets.map(function (sh, i) { return '<Relationship Id="rId' + (i + 1) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet' + (i + 1) + '.xml"/>'; }).join('') +
+      '<Relationship Id="rId' + (n + 1) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>';
     var styles = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
       '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
       '<fonts count="1"><font><sz val="11"/><name val="Calibri"/></font></fonts>' +
@@ -249,17 +287,17 @@
       '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>' +
       '<cellXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/></cellXfs>' +
       '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
-    var bytes = zipStore([
+    var files = [
       { name: '[Content_Types].xml', data: ct },
       { name: '_rels/.rels', data: rels },
       { name: 'xl/workbook.xml', data: wb },
       { name: 'xl/_rels/workbook.xml.rels', data: wbr },
-      { name: 'xl/styles.xml', data: styles },
-      { name: 'xl/worksheets/sheet1.xml', data: sheetXml(aoa) }
-    ]);
-    return new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+      { name: 'xl/styles.xml', data: styles }
+    ];
+    sheets.forEach(function (sh, i) { files.push({ name: 'xl/worksheets/sheet' + (i + 1) + '.xml', data: sheetXml(sh.aoa) }); });
+    return new Blob([zipStore(files)], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
   }
-  window.__repXLSX = buildXLSX;
+  window.__repXLSX = buildXLSXMulti;
 
   function sync() {
     var t = $('tab-rep'); if (!t) return;
