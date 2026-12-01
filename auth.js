@@ -20,6 +20,8 @@
     'body.ro-vol #page-vol button[onclick*="editVol"],body.ro-vol #page-vol button[onclick*="delVol"],' +
     'body.ro-ben #page-ben button[onclick*="editBen"],body.ro-ben #page-ben button[onclick*="delBen"],' +
     'body.ro-aid #page-aid button[onclick*="editAid"],body.ro-aid #page-aid button[onclick*="delAid"],body.ro-aid #page-ben button[onclick*="aidFor"],body.ro-aid #prof button[onclick*="aidFor"],' +
+    'body.ro-ben #page-ben button[onclick*="impOpen"],body.ro-ben #page-ben button[onclick*="aidFor"],body.ro-ben #prof-modal button[onclick*="editBen"],body.no-aid #page-ben button[onclick*="aidFor"],body.ro-vol #page-vol button[onclick*="impOpen"],' +
+    'body.no-backup button[onclick*="exportCSV"],body.no-backup button[onclick*="exportAid"],' +
     'body.ro-vol #page-vol .imp-btn,body.ro-ben #page-ben .imp-btn,.hide-by-perm{display:none!important}' +
     '.perm-sel{width:auto!important;min-width:110px;padding:6px;border:1px solid #cfe0de;border-radius:8px;font-family:inherit;font-size:13px;max-width:100%}' +
     '.ul-card{border:1px solid #dcebe9;border-radius:12px;padding:10px;margin:8px 0;background:#fbfdfd}.ul-card .row span{width:auto;margin:0}.ul-card .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:6px 0}' +
@@ -40,8 +42,10 @@
     var p = me();
     ['vol', 'ben', 'aid'].forEach(function (k) {
       document.body.classList.toggle('ro-' + k, p[k] === 'view');
+      if (k === 'aid') document.body.classList.toggle('no-aid', p[k] === 'none');
       var t = $('tab-' + k); if (t) t.style.display = p[k] === 'none' ? 'none' : '';
     });
+    document.body.classList.toggle('no-backup', !p.backup);
     var tb = $('tab-backup'); if (tb) tb.style.display = p.backup ? '' : 'none';
     [['saveVol', 'vol'], ['delVol', 'vol'], ['saveBen', 'ben'], ['delBen', 'ben'], ['saveAid', 'aid'], ['delAid', 'aid'], ['editVol', 'vol'], ['editBen', 'ben'], ['editAid', 'aid']].forEach(function (a) { guard(a[0], a[1], 'edit'); });
     ['exportBackup', 'importBackup', 'gmailBackup', 'exportCSV', 'exportAid'].forEach(function (n) { guard(n, 'backup'); });
@@ -137,6 +141,7 @@
         '<label style="display:flex;gap:4px;align-items:center"><input type="checkbox" id="pk' + i + '"' + (p.backup ? ' checked' : '') + '> النسخ الاحتياطي والتصدير</label></div>' +
         '<div class="row"><button class="btn btn-primary btn-sm" onclick="authSave(' + i + ')">' + (isP ? 'موافقة وحفظ الصلاحيات' : 'حفظ الصلاحيات') + '</button>' +
         (isP ? '' : '<button class="btn btn-ghost btn-sm" onclick="authReset(' + i + ')">إعادة تعيين كلمة السر</button>') +
+        '<button class="btn btn-ghost btn-sm" onclick="authViewer(' + i + ')">مشاهد: يشوف المستفيدين بس</button>' +
         '<button class="btn btn-danger btn-sm" onclick="authDel(' + i + ')">مسح</button></div></div>';
     });
     if (arr.length === 1) html += '<p class="lock-hint">لسه مفيش مستخدمين تانيين. خليهم يدوسوا «مستخدم جديد؟» في شاشة الدخول.</p>';
@@ -148,6 +153,12 @@
     r.perms = { vol: $('pv' + i).value, ben: $('pb' + i).value, aid: $('pa' + i).value, backup: $('pk' + i).checked };
     if (r.role === 'pending') r.role = 'user';
     saveUsers(arr); renderUsers(); alert('اتحفظت صلاحيات ' + r.u);
+  };
+  window.authViewer = function (i) {
+    if (!isAdmin()) return; var arr = getUsers(), r = arr[i]; if (!r || r.role === 'admin') return;
+    r.perms = { vol: 'none', ben: 'view', aid: 'none', backup: false };
+    if (r.role === 'pending') r.role = 'user';
+    saveUsers(arr); renderUsers(); alert(r.u + ' بقى يشوف المستفيدين بس (من غير تعديل ولا أي حاجة تانية)');
   };
   window.authReset = function (i) {
     if (!isAdmin()) return; var arr = getUsers(), r = arr[i]; if (!r) return;
