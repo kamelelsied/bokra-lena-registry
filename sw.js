@@ -1,4 +1,4 @@
-var CACHE = 'bokra-lena-registry-v15';
+var CACHE = 'bokra-lena-registry-v16';
 var FILES = ['./', './index.html', './manifest.webmanifest', './icon.svg', './features.js', './beneficiaries.js', './sync.js', './auth.js', './dup.js', './assoc.js', './reports.js', './numbers.js'];
 self.addEventListener('install', function (e) {
   self.skipWaiting();
