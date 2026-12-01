@@ -28,8 +28,10 @@
     "  try {",
     "    var d = JSON.parse(e.postData.contents);",
     "    if (SECRET === 'غيّرني' || d.secret !== SECRET) return out({ ok: false, error: 'auth' });",
-    "    if (d.ping) return out({ ok: true, ping: true });",
     "    var ss = SpreadsheetApp.getActiveSpreadsheet();",
+    "    if (d.ping) return out({ ok: true, ping: true });",
+    "    if (d.action === 'nextcode') { var r = nextCode(ss, d.count); return out({ ok: true, from: r.from, to: r.to }); }",
+
     "    var items = d.items || [];",
     "    items.forEach(function (it) { upsert(ss, it, d); });",
     "    log(ss, items, d);",
@@ -39,6 +41,25 @@
     "  } finally {",
     "    lock.releaseLock();",
     "  }",
+    "}",
+    "function nextCode(ss, count) {",
+    "  count = Math.max(1, Math.min(200, parseInt(count, 10) || 1));",
+    "  var mx = 0;",
+    "  var sh = ss.getSheetByName(NAMES.ben);",
+    "  if (sh && sh.getLastRow() > 1) {",
+    "    var hs = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0];",
+    "    var ci = hs.indexOf('الكود');",
+    "    if (ci >= 0) {",
+    "      var vals = sh.getRange(2, ci + 1, sh.getLastRow() - 1, 1).getValues();",
+    "      for (var i = 0; i < vals.length; i++) { var n = parseInt(String(vals[i][0]).replace(/[^0-9]/g, ''), 10); if (!isNaN(n) && n > mx) mx = n; }",
+    "    }",
+    "  }",
+    "  var cs = ss.getSheetByName('العداد');",
+    "  if (!cs) { cs = ss.insertSheet('العداد'); cs.getRange(1, 1).setValue('آخر كود'); cs.getRange(2, 1).setValue(0); cs.setRightToLeft(true); }",
+    "  var cur = parseInt(String(cs.getRange(2, 1).getValue()), 10); if (isNaN(cur)) cur = 0;",
+    "  var from = Math.max(mx, cur) + 1;",
+    "  cs.getRange(2, 1).setValue(from + count - 1);",
+    "  return { from: from, to: from + count - 1 };",
     "}",
     "function sheetFor(ss, name) {",
     "  var sh = ss.getSheetByName(name);",
@@ -205,7 +226,13 @@
     else { ta.style.display = ''; ta.select(); document.execCommand('copy'); done(); }
   };
   window.syncNow = function () { flush(); };
-
+  window.syncNextCode = function (count, cb) {
+    if (typeof cb !== 'function') return;
+    if (!configured() || !navigator.onLine) { cb(null); return; }
+    post({ action: 'nextcode', count: count || 1 }).then(function (r) {
+      cb(r && r.ok && r.from ? { from: r.from, to: r.to } : null);
+    }).catch(function () { cb(null); });
+  };
   function build() {
     var pg = $('page-users');
     var card = document.createElement('div'); card.className = 'card'; card.id = 'sync-card';
