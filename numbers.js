@@ -54,6 +54,12 @@
       });
     });
     save(arr);
+    var fld = $('b-code');
+    if (fld) {
+      var v = String(fld.value || '').trim(), taken = false;
+      for (var i = 0; i < arr.length; i++) if (String(arr[i].code) === v) { taken = true; break; }
+      if (!v || taken) fld.value = pad(maxCode(arr) + 1);
+    }
     if (window.renderBens) window.renderBens();
     renderCard();
     alert('اتصلح ترقيم ' + changes.length + ' مستفيد:\n' + changes.join('\n'));
