@@ -316,8 +316,8 @@
     if (kind !== 'ben') return origPrintList(kind);
     var q = norm($('ben-search').value);
     var rows = bens().filter(function (b) { return !q || norm([b.code, b.name, b.nid, b.phone, b.addr, b.husband, b.marital].join(' ')).indexOf(q) !== -1; })
-      .map(function (b) { return [b.code, b.name, b.nid, b.phone, b.addr, b.husband, b.marital, (b.children || []).length]; });
-    var h = __pr.head('كشف المستفيدين', '', rows.length) + '<table><thead><tr><th>م</th><th>الكود</th><th>الاسم</th><th>الرقم القومي</th><th>التليفون</th><th>العنوان</th><th>الزوج</th><th>الحالة</th><th>الأولاد</th></tr></thead><tbody>' +
+      .map(function (b) { return [b.code, b.name, b.nid, b.phone, b.addr, b.husband, b.marital, (b.children || []).length, b.notes || '']; });
+    var h = __pr.head('كشف المستفيدين', '', rows.length) + '<table><thead><tr><th>م</th><th>الكود</th><th>الاسم</th><th>الرقم القومي</th><th>التليفون</th><th>العنوان</th><th>الزوج</th><th>الحالة</th><th>الأولاد</th><th>ملاحظات</th></tr></thead><tbody>' +
       rows.map(function (r, i) { return '<tr><td>' + (i + 1) + '</td>' + r.map(function (c) { return '<td>' + E(c) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table>' +
       '<div class="pr-sign"><span>أمين الصندوق / المسؤول: ........................</span><span>اعتماد رئيس مجلس الإدارة: ........................</span></div>';
     __pr.show(h);
