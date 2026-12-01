@@ -158,7 +158,13 @@
   var origUnlock = window.unlock;
   window.unlock = function () {
     origUnlock();
-    setTimeout(function () { hook(); renderCard(); if (syncOn() && online()) reserve(50, function () { renderCard(); }); }, 800);
+    setTimeout(function () {
+      hook(); renderCard();
+      if (syncOn() && online()) {
+        var b = block();
+        if (!b || (b.next || b.from) > b.to) reserve(50, function () { renderCard(); });
+      }
+    }, 800);
   };
   window.addEventListener('storage', function (e) { if (e.key === LS) renderCard(); });
   function init() { hook(); renderCard(); }
