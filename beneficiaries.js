@@ -130,7 +130,7 @@
       '<div class="form-actions" id="ben-edit-actions" style="display:none"><button class="btn btn-ghost" onclick="cancelEdit(\'ben\')">إلغاء التعديل</button></div></div>' +
       '<div class="card"><div class="search-row"><input id="ben-search" type="search" placeholder="ابحث بالكود أو الاسم أو الرقم القومي أو التليفون..." oninput="renderBens()"></div>' +
       '<div class="tools-row"><button class="btn btn-ghost btn-sm" onclick="printList(\'ben\')">🖨 طباعة الكشف</button><button class="btn btn-ghost btn-sm" onclick="impOpen(\'ben\')">📥 رفع شيت</button><button class="btn btn-ghost btn-sm" onclick="exportCSV(\'ben\')">📊 تصدير Excel</button></div>' +
-      '<div class="table-scroll"><table><thead><tr><th>الكود</th><th>الاسم</th><th>الرقم القومي</th><th>التليفون</th><th>الحالة</th><th>الأولاد</th><th class="no-print"></th></tr></thead><tbody id="ben-body"></tbody></table>' +
+      '<div class="table-scroll"><table><thead><tr><th>الكود</th><th>الاسم</th><th>الرقم القومي</th><th>التليفون</th><th>الحالة</th><th>الأولاد</th><th>ملاحظات</th><th class="no-print"></th></tr></thead><tbody id="ben-body"></tbody></table>' +
       '<div class="empty" id="ben-empty">لسه مفيش مستفيدين مسجلين. ابدأ بإضافة أول مستفيد فوق.</div></div></div>';
     renderKids(); setCode();
   }
@@ -245,6 +245,7 @@
       shown++;
       var tr = document.createElement('tr');
       tr.innerHTML = '<td>' + E(b.code) + '</td><td>' + E(b.name) + '</td><td>' + E(b.nid) + '</td><td>' + E(b.phone) + '</td><td>' + E(b.marital) + '</td><td>' + (b.children || []).length + '</td>' +
+        '<td title="' + E(b.notes || '') + '" style="max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + E(b.notes || '') + '</td>' +
         '<td class="no-print"><div class="row-actions"><button class="btn btn-ghost btn-sm" onclick="viewBen(\'' + b.id + '\')">الملف</button>' +
         '<button class="btn btn-ghost btn-sm" onclick="aidFor(\'' + b.id + '\')">المساعدات</button>' +
         '<button class="btn btn-ghost btn-sm" onclick="editBen(\'' + b.id + '\')">تعديل</button>' +
