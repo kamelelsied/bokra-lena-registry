@@ -134,7 +134,15 @@
       '<div class="empty" id="ben-empty">لسه مفيش مستفيدين مسجلين. ابدأ بإضافة أول مستفيد فوق.</div></div></div>';
     renderKids(); setCode();
   }
-  function setCode() { var c = $('b-code'); if (c && !F.id) c.value = nextCode(); }
+  function setCode() {
+    var c = $('b-code'); if (!c || F.id) return;
+    c.value = nextCode();
+    var guess = c.value;
+    if (window.codeNext) window.codeNext(function (code) {
+      var f = $('b-code');
+      if (f && !F.id && f.value === guess && code) f.value = code;
+    });
+  }
 
   /* kids */
   function renderKids() {
