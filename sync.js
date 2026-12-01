@@ -32,6 +32,8 @@
     "    if (d.ping) return out({ ok: true, ping: true });",
     "    if (d.action === 'nextcode') { var r = nextCode(ss, d.count); return out({ ok: true, from: r.from, to: r.to }); }",
 
+    "    if (d.action === 'otpsend') return out(otpSend(d.email));",
+    "    if (d.action === 'otpcheck') return out(otpCheck(d.email, d.code));",
     "    var items = d.items || [];",
     "    items.forEach(function (it) { upsert(ss, it, d); });",
     "    log(ss, items, d);",
@@ -93,6 +95,33 @@
     "  rg.setNumberFormat('@');",
     "  rg.setValues([vals]);",
     "}",
+    "function otpHexNum() { return parseInt(Utilities.getUuid().replace(/-/g, '').slice(0, 8), 16); }",
+    "function otpSend(email) {",
+    "  email = String(email || '').trim().toLowerCase();",
+    "  if (!/^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/.test(email)) return { ok: false, error: 'email' };",
+    "  var p = PropertiesService.getScriptProperties(), k = 'otp_' + email, now = Date.now();",
+    "  var o = JSON.parse(p.getProperty(k) || '{}');",
+    "  o.sends = (o.sends || []).filter(function (t) { return now - t < 3600000; });",
+    "  if (o.sends.length >= 3) return { ok: false, error: 'rate' };",
+    "  if (o.sends.length && now - o.sends[o.sends.length - 1] < 60000) return { ok: false, error: 'wait' };",
+    "  var code = String(100000 + (otpHexNum() % 900000));",
+    "  o.sends.push(now); o.code = code; o.exp = now + 600000; o.tries = 0;",
+    "  p.setProperty(k, JSON.stringify(o));",
+    "  MailApp.sendEmail({ to: email, subject: 'كود التأكيد - جمعية بكرة لينا', body: 'كود التأكيد بتاعك: ' + code + '\\nالكود صالح 10 دقايق. لو انت مطلبتوش تجاهل الرسالة دي.' });",
+    "  return { ok: true, sent: true };",
+    "}",
+    "function otpCheck(email, code) {",
+    "  email = String(email || '').trim().toLowerCase();",
+    "  var p = PropertiesService.getScriptProperties(), k = 'otp_' + email, now = Date.now();",
+    "  var o = JSON.parse(p.getProperty(k) || '{}');",
+    "  if (!o.code) return { ok: false, error: 'none' };",
+    "  if (now > o.exp) { o.code = ''; p.setProperty(k, JSON.stringify(o)); return { ok: false, error: 'expired' }; }",
+    "  if ((o.tries || 0) >= 5) return { ok: false, error: 'tries' };",
+    "  if (String(code || '').trim() !== o.code) { o.tries = (o.tries || 0) + 1; p.setProperty(k, JSON.stringify(o)); return { ok: false, error: 'bad' }; }",
+    "  o.code = ''; p.setProperty(k, JSON.stringify(o));",
+    "  return { ok: true, verified: true };",
+    "}",
+    "function authorizeMail() { Logger.log(MailApp.getRemainingDailyQuota()); }",
     "function log(ss, items, d) {",
     "  var sh = ss.getSheetByName('السجل');",
     "  if (!sh) { sh = ss.insertSheet('السجل'); sh.appendRow(['الوقت', 'الجهاز', 'المستخدم', 'النوع', 'العملية', 'id']); sh.setRightToLeft(true); }",
@@ -231,6 +260,11 @@
     var t = nowISO();
     enqueue([{ k: 'سجل الدخول', id: t + '-' + Math.random().toString(36).slice(2, 6), op: 'upsert', ts: t, row: { 'الحدث': ev } }]);
     flush();
+  };
+  window.syncCanOtp = function () { return configured() && navigator.onLine; };
+  window.syncOtp = function (action, email, code, cb) {
+    if (!configured() || !navigator.onLine) { cb(null); return; }
+    post({ action: action, email: email, code: code }).then(function (r) { cb(r || null); }).catch(function () { cb(null); });
   };
   window.syncNextCode = function (count, cb) {
     if (typeof cb !== 'function') return;
