@@ -84,8 +84,10 @@
     var d = document.createElement('div'); d.id = 'lock-reg'; d.style.display = 'none';
     d.innerHTML = '<h1 id="reg-title">حساب جديد</h1><p class="sub" id="reg-sub">اختار اسم مستخدم وكلمة سر بتاعتك انت. المدير مش هيشوفها، هو بس هيديك الصلاحيات.</p>' +
       '<div class="lock-error" id="reg-error"></div><div style="text-align:right"><label>اسم المستخدم</label><input id="rg-user" type="text" autocomplete="username">' +
+      '<div id="rg-email-wrap"><label>الإيميل (هيجيلك عليه كود تأكيد)</label><input id="rg-email" type="email" dir="ltr" autocomplete="email" placeholder="name@gmail.com"></div>' +
       '<label>كلمة السر</label><input id="rg-pass" type="password" autocomplete="new-password" placeholder="4 حروف أو أرقام على الأقل">' +
       '<label>تأكيد كلمة السر</label><input id="rg-pass2" type="password" autocomplete="new-password" placeholder="اكتبها تاني"></div>' +
+      '<div id="rg-otp" style="display:none;text-align:right"><p class="sub">بعتنالك كود من 6 أرقام على إيميلك (شوف الـ Spam كمان). الكود صالح 10 دقايق.</p><label>كود التأكيد</label><input id="rg-code" type="text" inputmode="numeric" maxlength="6" dir="ltr" autocomplete="one-time-code"><button class="btn btn-primary" onclick="regVerify()">تأكيد الكود</button><p class="lock-hint"><a href="#" onclick="regResend();return false">ابعت الكود تاني</a></p></div>' +
       '<button class="btn btn-primary" onclick="regSubmit()">حفظ</button><p class="lock-hint"><a href="#" onclick="regBack();return false">رجوع لتسجيل الدخول</a></p>';
     card.appendChild(d);
     var li = $('lock-login');
@@ -145,6 +147,56 @@
   };
 
   /* ---- admin screen ---- */
+
+  /* ---- email OTP at sign-up (code sent from the owner's Apps Script, free) ---- */
+  var regPend = null, OTP_ERR = { email: 'الإيميل مش مظبوط', rate: 'طلبت كود كتير. جرب بعد ساعة.', wait: 'استنى دقيقة قبل ما تطلب كود تاني.', expired: 'الكود انتهى. دوس «ابعت الكود تاني».', tries: 'محاولات غلط كتير. دوس «ابعت الكود تاني».', bad: 'الكود غلط', none: 'مفيش كود مبعوت. دوس «ابعت الكود تاني».' };
+  var origRegOpen = window.regOpen;
+  window.regOpen = function (mode, user) {
+    origRegOpen(mode, user); regPend = null;
+    var w = $('rg-email-wrap'); if (w) w.style.display = mode === 'new' ? '' : 'none';
+    var e = $('rg-email'); if (e) e.value = '';
+    var o = $('rg-otp'); if (o) o.style.display = 'none';
+  };
+  var origRegSubmit = window.regSubmit;
+  function createPending(verified) {
+    var d = regPend; if (!d) return;
+    var salt = randomSalt();
+    sha256(d.u + ':' + salt + ':' + d.p).then(function (h) {
+      var arr = getUsers(); if (findUser(d.u)) { showErr('reg-error', 'اسم المستخدم ده موجود بالفعل'); return; }
+      arr.push({ u: d.u, salt: salt, h: h, role: 'pending', email: d.email, emailVerified: !!verified, created: new Date().toISOString() }); saveUsers(arr);
+      regPend = null; showLock('login'); showErr('login-error', '');
+      var e = $('login-error'); e.style.display = ''; e.style.background = '#e4f6ee'; e.style.color = '#1b7a55';
+      e.textContent = verified ? 'الإيميل اتأكد ✅ واتسجل طلبك. استنى المدير يديك الصلاحيات وبعدها ادخل.' : 'اتسجل طلبك ✅ (الإيميل لسه متأكدش منه لأن مفيش اتصال). استنى المدير يديك الصلاحيات.';
+    });
+  }
+  function sendCode() {
+    window.syncOtp('otpsend', regPend.email, '', function (r) {
+      if (r && r.ok && r.sent) { $('rg-otp').style.display = ''; showErr('reg-error', ''); $('rg-code').value = ''; $('rg-code').focus(); return; }
+      if (r && r.ok === false && OTP_ERR[r.error]) { showErr('reg-error', OTP_ERR[r.error]); return; }
+      createPending(false); // no connection / old script: save as unverified, admin sees the warning
+    });
+  }
+  window.regSubmit = function () {
+    if (regMode !== 'new') return origRegSubmit();
+    var u = $('rg-user').value.trim(), p = $('rg-pass').value, p2 = $('rg-pass2').value, em = ($('rg-email').value || '').trim().toLowerCase();
+    if (u.length < 3) { showErr('reg-error', 'اسم المستخدم لازم يكون 3 حروف على الأقل'); return; }
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) { showErr('reg-error', 'اكتب إيميل مظبوط'); return; }
+    if (p.length < 4) { showErr('reg-error', 'كلمة السر لازم تكون 4 حروف أو أرقام على الأقل'); return; }
+    if (p !== p2) { showErr('reg-error', 'كلمتا السر مش متطابقتين'); return; }
+    if (findUser(u)) { showErr('reg-error', 'اسم المستخدم ده موجود بالفعل، اختار اسم تاني'); return; }
+    regPend = { u: u, p: p, email: em };
+    if (window.syncCanOtp && window.syncCanOtp()) sendCode(); else createPending(false);
+  };
+  window.regResend = function () { if (regPend) sendCode(); };
+  window.regVerify = function () {
+    if (!regPend) return; var c = ($('rg-code').value || '').trim();
+    if (!/^\d{6}$/.test(c)) { showErr('reg-error', 'الكود 6 أرقام'); return; }
+    window.syncOtp('otpcheck', regPend.email, c, function (r) {
+      if (r && r.ok && r.verified) { createPending(true); return; }
+      showErr('reg-error', r && OTP_ERR[r.error] ? OTP_ERR[r.error] : 'مقدرتش أتأكد دلوقتي. جرب تاني.');
+    });
+  };
+  function emailTag(r) { return r.email ? ' · <span dir="ltr">' + esc(r.email) + '</span> ' + (r.emailVerified ? '<span style="color:#1b7a55">✅ متأكد</span>' : '<span style="color:#b07a00">⚠ مش متأكد منه</span>') : ''; }
   function selHtml(id, val) { return '<select class="perm-sel" id="' + id + '">' + LV.map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === val ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>'; }
 
   /* ---- admin recovery code (device-local, never touches the data) ---- */
@@ -230,7 +282,7 @@
     arr.forEach(function (r, i) {
       if (r.role === 'admin') { html += '<div class="ul-card"><b>' + esc(r.u) + '</b> · مدير (كل الصلاحيات)' + (r.u === currentUser() ? ' · ده حسابك' : '') + '</div>'; return; }
       var p = perms(r), isP = r.role === 'pending';
-      html += '<div class="ul-card' + (isP ? ' pend' : '') + '"><b>' + esc(r.u) + '</b> · ' + (isP ? 'مستني موافقة' : (r.reset ? 'مستني يختار كلمة سر جديدة' : 'مستخدم')) +
+      html += '<div class="ul-card' + (isP ? ' pend' : '') + '"><b>' + esc(r.u) + '</b>' + emailTag(r) + ' · ' + (isP ? 'مستني موافقة' : (r.reset ? 'مستني يختار كلمة سر جديدة' : 'مستخدم')) +
         '<div class="row"><span>المتطوعين</span>' + selHtml('pv' + i, p.vol) + '<span>المستفيدين</span>' + selHtml('pb' + i, p.ben) + '<span>المساعدات</span>' + selHtml('pa' + i, p.aid) +
         '<label style="display:flex;gap:4px;align-items:center"><input type="checkbox" id="pk' + i + '"' + (p.backup ? ' checked' : '') + '> النسخ الاحتياطي والتصدير</label></div>' +
         '<div class="row"><button class="btn btn-primary btn-sm" onclick="authSave(' + i + ')">' + (isP ? 'موافقة وحفظ الصلاحيات' : 'حفظ الصلاحيات') + '</button>' +
@@ -246,6 +298,7 @@
   window.renderUsers = renderUsers;
   window.authSave = function (i) {
     if (!isAdmin()) return; var arr = getUsers(), r = arr[i]; if (!r || r.role === 'admin') return;
+    if (r.role === 'pending' && r.email && !r.emailVerified && !confirm('الإيميل بتاع "' + r.u + '" لسه متأكدش منه. تفعّل الحساب برضه؟')) return;
     r.perms = { vol: $('pv' + i).value, ben: $('pb' + i).value, aid: $('pa' + i).value, backup: $('pk' + i).checked };
     if (r.role === 'pending') r.role = 'user';
     saveUsers(arr); renderUsers(); alert('اتحفظت صلاحيات ' + r.u);
