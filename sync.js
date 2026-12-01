@@ -226,6 +226,12 @@
     else { ta.style.display = ''; ta.select(); document.execCommand('copy'); done(); }
   };
   window.syncNow = function () { flush(); };
+  window.syncLogEvent = function (ev) {
+    if (!configured()) return;
+    var t = nowISO();
+    enqueue([{ k: 'سجل الدخول', id: t + '-' + Math.random().toString(36).slice(2, 6), op: 'upsert', ts: t, row: { 'الحدث': ev } }]);
+    flush();
+  };
   window.syncNextCode = function (count, cb) {
     if (typeof cb !== 'function') return;
     if (!configured() || !navigator.onLine) { cb(null); return; }
