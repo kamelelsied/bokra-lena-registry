@@ -60,7 +60,17 @@
     var nope = $('no-perm'); if (nope) nope.style.display = (!p.backup && !['vol', 'ben', 'aid'].some(function (k) { return p[k] !== 'none'; })) ? '' : 'none';
   }
   var origUnlock = window.unlock;
-  window.unlock = function () { origUnlock(); applyPerms(); renderUsers(); setTimeout(applyPerms, 600); };
+  var LS_ACT = 'bokralena_actlog';
+  function actLog(ev) {
+    var l; try { l = JSON.parse(localStorage.getItem(LS_ACT)) || []; } catch (e) { l = []; }
+    var dev = ''; try { dev = (JSON.parse(localStorage.getItem('bokralena_sync_cfg')) || {}).device || ''; } catch (e) {}
+    l.push({ t: new Date().toISOString(), u: currentUser(), e: ev, d: dev }); if (l.length > 300) l = l.slice(-300);
+    localStorage.setItem(LS_ACT, JSON.stringify(l));
+    try { if (window.syncLogEvent) window.syncLogEvent(ev); } catch (e) {}
+  }
+  window.unlock = function () { origUnlock(); actLog('دخول'); applyPerms(); renderUsers(); setTimeout(applyPerms, 600); };
+  var origLockApp = window.lockApp;
+  window.lockApp = function () { if (sessionStorage.getItem('bl_unlocked')) actLog('خروج'); origLockApp(); };
   var origSwitch = window.switchTab;
   window.switchTab = function (t) { origSwitch(t); setTimeout(function () { if (sessionStorage.getItem('bl_unlocked')) applyPerms2(); }, 0); };
   function applyPerms2() { // keep read-only classes and import buttons in sync after tab rendering
@@ -201,6 +211,17 @@
       '<div class="row"><button class="btn btn-primary btn-sm" onclick="authMakeRecovery()">' + (has ? 'اعمل كود جديد' : 'اعمل كود استرجاع') + '</button>' +
       '<button class="btn btn-ghost btn-sm" onclick="authChangeOwn()">غيّر كلمة سري</button></div></div>';
   }
+
+  function actBlock() {
+    var l; try { l = JSON.parse(localStorage.getItem(LS_ACT)) || []; } catch (e) { l = []; }
+    var last = {}; l.forEach(function (x) { if (x.e === 'دخول') last[x.u] = x.t; });
+    var h = '<div class="ul-card"><b>مين فتح البرنامج</b><p class="lock-hint" style="margin:6px 0">سجل دخول المستخدمين على الجهاز ده. لو الربط بالشيت شغال بيتسجل كمان في شيت «سجل الدخول» من كل الأجهزة، والتعديلات (مين أضاف/عدّل/مسح) في شيت «السجل».</p>';
+    var us = Object.keys(last);
+    if (us.length) h += '<div class="row">' + us.map(function (n) { return '<span><b>' + esc(n) + '</b>: آخر دخول ' + new Date(last[n]).toLocaleString('ar-EG') + '</span>'; }).join('') + '</div>';
+    var rec = l.slice(-15).reverse();
+    h += rec.length ? '<table style="width:100%;font-size:13px"><tr><th>الوقت</th><th>المستخدم</th><th>الحدث</th></tr>' + rec.map(function (x) { return '<tr><td>' + new Date(x.t).toLocaleString('ar-EG') + '</td><td>' + esc(x.u) + '</td><td>' + esc(x.e) + '</td></tr>'; }).join('') + '</table>' : '<p class="lock-hint">لسه مفيش دخول متسجل.</p>';
+    return h + '</div>';
+  }
   function renderUsers() {
     var host = $('auth-card'); if (!host) return;
     if (!isAdmin()) { host.innerHTML = ''; return; }
@@ -219,7 +240,7 @@
     });
     if (arr.length === 1) html += '<p class="lock-hint">لسه مفيش مستخدمين تانيين. خليهم يدوسوا «مستخدم جديد؟» في شاشة الدخول.</p>';
     var keep = $('rec-show') && $('rec-show').style.display !== 'none' ? $('rec-show').innerHTML : '';
-    host.innerHTML = html + recBlock();
+    host.innerHTML = html + recBlock() + actBlock();
     if (keep) { var rs = $('rec-show'); rs.innerHTML = keep; rs.style.display = ''; }
   }
   window.renderUsers = renderUsers;
