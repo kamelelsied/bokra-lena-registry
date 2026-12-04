@@ -3,7 +3,7 @@
   'use strict';
   function $(id) { return document.getElementById(id); }
   var PAGES = { vol: 'المتطوعين', ben: 'المستفيدين', aid: 'المساعدات' };
-  var LV = [['none', 'بدون'], ['view', 'عرض فقط'], ['edit', 'عرض وتعديل']];
+  var LV = [['none', 'بدون'], ['add', 'إضافة فقط (من غير ما يشوف حاجة)'], ['view', 'عرض فقط'], ['edit', 'عرض وتعديل']];
   function perms(rec) {
     if (!rec) return { vol: 'none', ben: 'none', aid: 'none', backup: false };
     if (rec.role === 'admin') return { vol: 'edit', ben: 'edit', aid: 'edit', backup: true };
@@ -24,15 +24,27 @@
     'body.no-backup button[onclick*="exportCSV"],body.no-backup button[onclick*="exportAid"],' +
     'body.ro-vol #page-vol .imp-btn,body.ro-ben #page-ben .imp-btn,.hide-by-perm{display:none!important}' +
     '.perm-sel{width:auto!important;min-width:110px;padding:6px;border:1px solid #cfe0de;border-radius:8px;font-family:inherit;font-size:13px;max-width:100%}' +
+    'body.ao-vol #page-vol .stats,body.ao-vol #page-vol>.card:not(.form-card),body.ao-ben #page-ben .stats,body.ao-ben #page-ben>.card:not(.form-card),body.ao-ben #num-card,body.ao-vol .imp-btn,body.ao-ben .imp-btn{display:none!important}' +
     '.ul-card{border:1px solid #dcebe9;border-radius:12px;padding:10px;margin:8px 0;background:#fbfdfd}.ul-card .row span{width:auto;margin:0}.ul-card .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:6px 0}' +
     '.ul-card b{color:#1f8a82}.pend{background:#fff7e0;border-color:#f0d78a}';
   document.head.appendChild(st);
 
+  /* ---- add-only users: never reveal who is already registered ---- */
+  function isAddOnly() { var p = me(); return p.vol === 'add' || p.ben === 'add'; }
+  var rawAlert = window.alert;
+  window.alert = function (m) {
+    if (isAddOnly() && /ده مسجل من قبل/.test(String(m))) m = '⛔ ده مسجل من قبل! متسجلوش تاني.';
+    return rawAlert.call(window, m);
+  };
+  document.addEventListener('input', function (e) {
+    if (!isAddOnly() || !e.target || (e.target.id !== 'b-name' && e.target.id !== 'b-nid' && e.target.id !== 'v-name')) return;
+    setTimeout(function () { document.querySelectorAll('[id^="dup-live"],[class*="dup-live"]').forEach(function (b) { if (b.textContent) b.textContent = '⚠ ده مسجل من قبل'; }); }, 0);
+  });
   /* ---- apply permissions to the UI ---- */
   function guard(name, key, need) {
     var f = window[name]; if (typeof f !== 'function' || f.__g) return;
     var w = function () {
-      var p = me(), ok = key === 'backup' ? p.backup : (need === 'edit' ? p[key] === 'edit' : p[key] !== 'none');
+      var p = me(), ok = key === 'backup' ? p.backup : (need === 'save' ? (p[key] === 'edit' || p[key] === 'add') : need === 'edit' ? p[key] === 'edit' : p[key] !== 'none');
       if (!ok) { alert('مفيش عندك صلاحية للحاجة دي'); return; }
       return f.apply(this, arguments);
     };
@@ -42,12 +54,15 @@
     var p = me();
     ['vol', 'ben', 'aid'].forEach(function (k) {
       document.body.classList.toggle('ro-' + k, p[k] === 'view');
+      document.body.classList.toggle('ao-' + k, p[k] === 'add');
       if (k === 'aid') document.body.classList.toggle('no-aid', p[k] === 'none');
       var t = $('tab-' + k); if (t) t.style.display = p[k] === 'none' ? 'none' : '';
     });
     document.body.classList.toggle('no-backup', !p.backup);
     var tb = $('tab-backup'); if (tb) tb.style.display = p.backup ? '' : 'none';
-    [['saveVol', 'vol'], ['delVol', 'vol'], ['saveBen', 'ben'], ['delBen', 'ben'], ['saveAid', 'aid'], ['delAid', 'aid'], ['editVol', 'vol'], ['editBen', 'ben'], ['editAid', 'aid']].forEach(function (a) { guard(a[0], a[1], 'edit'); });
+    [['delVol', 'vol'], ['delBen', 'ben'], ['saveAid', 'aid'], ['delAid', 'aid'], ['editVol', 'vol'], ['editBen', 'ben'], ['editAid', 'aid']].forEach(function (a) { guard(a[0], a[1], 'edit'); });
+    [['saveVol', 'vol'], ['saveBen', 'ben']].forEach(function (a) { guard(a[0], a[1], 'save'); });
+    var bc = $('b-code'); if (bc && bc.parentNode) bc.parentNode.style.display = p.ben === 'add' ? 'none' : '';
     ['exportBackup', 'importBackup', 'gmailBackup', 'exportCSV', 'exportAid'].forEach(function (n) { guard(n, 'backup'); });
     ['vol', 'ben'].forEach(function (k) {
       var pg = $('page-' + k); if (!pg) return;
@@ -197,7 +212,7 @@
     });
   };
   function emailTag(r) { return r.email ? ' · <span dir="ltr">' + esc(r.email) + '</span> ' + (r.emailVerified ? '<span style="color:#1b7a55">✅ متأكد</span>' : '<span style="color:#b07a00">⚠ مش متأكد منه</span>') : ''; }
-  function selHtml(id, val) { return '<select class="perm-sel" id="' + id + '">' + LV.map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === val ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>'; }
+  function selHtml(id, val, noAdd) { return '<select class="perm-sel" id="' + id + '">' + LV.filter(function (o) { return !(noAdd && o[0] === 'add'); }).map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === val ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>'; }
 
   /* ---- admin recovery code (device-local, never touches the data) ---- */
   var LS_REC = 'bokralena_recovery';
@@ -283,11 +298,12 @@
       if (r.role === 'admin') { html += '<div class="ul-card"><b>' + esc(r.u) + '</b> · مدير (كل الصلاحيات)' + (r.u === currentUser() ? ' · ده حسابك' : '') + '</div>'; return; }
       var p = perms(r), isP = r.role === 'pending';
       html += '<div class="ul-card' + (isP ? ' pend' : '') + '"><b>' + esc(r.u) + '</b>' + emailTag(r) + ' · ' + (isP ? 'مستني موافقة' : (r.reset ? 'مستني يختار كلمة سر جديدة' : 'مستخدم')) +
-        '<div class="row"><span>المتطوعين</span>' + selHtml('pv' + i, p.vol) + '<span>المستفيدين</span>' + selHtml('pb' + i, p.ben) + '<span>المساعدات</span>' + selHtml('pa' + i, p.aid) +
+        '<div class="row"><span>المتطوعين</span>' + selHtml('pv' + i, p.vol) + '<span>المستفيدين</span>' + selHtml('pb' + i, p.ben) + '<span>المساعدات</span>' + selHtml('pa' + i, p.aid, true) +
         '<label style="display:flex;gap:4px;align-items:center"><input type="checkbox" id="pk' + i + '"' + (p.backup ? ' checked' : '') + '> النسخ الاحتياطي والتصدير</label></div>' +
         '<div class="row"><button class="btn btn-primary btn-sm" onclick="authSave(' + i + ')">' + (isP ? 'موافقة وحفظ الصلاحيات' : 'حفظ الصلاحيات') + '</button>' +
         (isP ? '' : '<button class="btn btn-ghost btn-sm" onclick="authReset(' + i + ')">إعادة تعيين كلمة السر</button>') +
         '<button class="btn btn-ghost btn-sm" onclick="authViewer(' + i + ')">مشاهد: يشوف المستفيدين بس</button>' +
+        '<button class="btn btn-ghost btn-sm" onclick="authAddOnly(' + i + ')">تسجيل فقط (يضيف من غير ما يشوف)</button>' +
         '<button class="btn btn-danger btn-sm" onclick="authDel(' + i + ')">مسح</button></div></div>';
     });
     if (arr.length === 1) html += '<p class="lock-hint">لسه مفيش مستخدمين تانيين. خليهم يدوسوا «مستخدم جديد؟» في شاشة الدخول.</p>';
@@ -302,6 +318,13 @@
     r.perms = { vol: $('pv' + i).value, ben: $('pb' + i).value, aid: $('pa' + i).value, backup: $('pk' + i).checked };
     if (r.role === 'pending') r.role = 'user';
     saveUsers(arr); renderUsers(); alert('اتحفظت صلاحيات ' + r.u);
+  };
+  window.authAddOnly = function (i) {
+    if (!isAdmin()) return; var arr = getUsers(), r = arr[i]; if (!r || r.role === 'admin') return;
+    if (r.role === 'pending' && r.email && !r.emailVerified && !confirm('الإيميل بتاع "' + r.u + '" لسه متأكدش منه. تفعّل الحساب برضه؟')) return;
+    r.perms = { vol: 'add', ben: 'add', aid: 'none', backup: false };
+    if (r.role === 'pending') r.role = 'user';
+    saveUsers(arr); renderUsers(); alert(r.u + ' بقى يسجل متطوعين ومستفيدين جداد بس، ومش بيشوف أي قوايم أو بيانات تانية');
   };
   window.authViewer = function (i) {
     if (!isAdmin()) return; var arr = getUsers(), r = arr[i]; if (!r || r.role === 'admin') return;
