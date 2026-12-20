@@ -138,7 +138,7 @@
       sha256(u + ':' + salt + ':' + p).then(function (h) {
         var arr = getUsers(); arr.push({ u: u, salt: salt, h: h, role: 'pending', created: new Date().toISOString() }); saveUsers(arr);
         showLock('login'); showErr('login-error', '');
-        var e = $('login-error'); e.textContent = 'اتسجل طلبك ✅ استنى المدير يديك الصلاحيات وبعدها ادخل.'; e.style.display = ''; e.style.background = '#e4f6ee'; e.style.color = '#1b7a55';
+        var e = $('login-error'); e.textContent = 'اتسجل طلبك ✅ استنى المدير يديك الصلاحيات وبعدها ادخل.'; e.style.display = 'block'; e.style.background = '#e4f6ee'; e.style.color = '#1b7a55';
       });
     } else {
       var rec = findUser(regUser); if (!rec || !rec.reset) { showErr('reg-error', 'الحساب ده مش مفعّل لإعادة التعيين'); return; }
@@ -180,7 +180,7 @@
       var arr = getUsers(); if (findUser(d.u)) { showErr('reg-error', 'اسم المستخدم ده موجود بالفعل'); return; }
       arr.push({ u: d.u, salt: salt, h: h, role: 'pending', email: d.email, emailVerified: !!verified, created: new Date().toISOString() }); saveUsers(arr);
       regPend = null; showLock('login'); showErr('login-error', '');
-      var e = $('login-error'); e.style.display = ''; e.style.background = '#e4f6ee'; e.style.color = '#1b7a55';
+      var e = $('login-error'); e.style.display = 'block'; e.style.background = '#e4f6ee'; e.style.color = '#1b7a55';
       e.textContent = verified ? 'الإيميل اتأكد ✅ واتسجل طلبك. استنى المدير يديك الصلاحيات وبعدها ادخل.' : 'اتسجل طلبك ✅ (الإيميل لسه متأكدش منه لأن مفيش اتصال). استنى المدير يديك الصلاحيات.';
     });
   }
