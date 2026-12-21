@@ -62,6 +62,7 @@
     });
   }
   function pmsg(group, txt) { var b = $('pmsg-' + group); if (!b) return; b.textContent = txt || ''; b.style.display = txt ? 'block' : 'none'; }
+  function pstat(group, txt) { var b = $('pstat-' + group); if (!b) return; b.textContent = txt; }
 
   /* ---------- codes / migration ---------- */
   function nextCode(arr) {
@@ -90,6 +91,7 @@
     '.pf-g{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;font-size:14px}.pf-g b{color:#33514e}' +
     '.phs img{width:48%;max-height:260px;object-fit:contain;border:1px solid #bbb;margin:2px;border-radius:6px}.phs.personal img{width:130px;height:150px;object-fit:cover}' +
     '.pmsg{display:none;margin-top:6px;padding:6px 8px;border-radius:8px;background:#fdecec;color:#b03a3a;font-size:13px;font-weight:700;line-height:1.7}' +
+    '.pstat{margin-top:4px;font-size:12px;color:#6b8b88;line-height:1.6}' +
     '.nm{color:#1f8a82;font-weight:700;cursor:pointer}.nm:hover{text-decoration:underline}.acts-m{display:none;flex-wrap:wrap;gap:6px;margin-top:6px}@media(max-width:760px){.act-col{display:none}.acts-m{display:flex}td.nm-cell{padding-top:8px;padding-bottom:8px}}' +
     '.pr-sec{margin:10px 0;page-break-inside:avoid}.pr-sec h3{font-size:14px;background:#e8f3f2;padding:4px 8px;margin-bottom:6px;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
     '.pr-kv{display:grid;grid-template-columns:1fr 1fr;gap:4px 16px;font-size:13px;line-height:1.8}' +
@@ -124,7 +126,7 @@
       '<div class="sec"><h3>الأولاد (الاسم والسن والرقم القومي)</h3><div id="kids"></div><button class="btn btn-ghost btn-sm" type="button" onclick="addKid()">+ إضافة ولد</button></div>' +
       '<div class="sec chks"><h3>إثبات الدخل</h3>' + INCOME.map(function (i) { return '<label><input type="checkbox" id="inc-' + i[0] + '">' + i[1] + '</label>'; }).join('') + '</div>' +
       '<div class="sec"><h3>الصور والمستندات</h3><p class="lock-hint" style="margin:0 0 8px">الصور بتتصغر تلقائيا وبتتحفظ على الجهاز بس. على الموبايل تقدر تصور بالكاميرا أو تختار من المعرض.</p>' +
-      PH.map(function (p) { return '<div style="margin-bottom:12px"><label>' + p[1] + '</label><input type="file" accept="image/*" multiple onchange="addPhotos(\'' + p[0] + '\',this)"><div class="pmsg" id="pmsg-' + p[0] + '"></div><div class="ths" id="ths-' + p[0] + '"></div></div>'; }).join('') + '</div>' +
+      PH.map(function (p) { return '<div style="margin-bottom:12px"><label>' + p[1] + '</label><input type="file" accept="image/*" multiple onchange="addPhotos(\'' + p[0] + '\',this)"><div class="pmsg" id="pmsg-' + p[0] + '"></div><div class="pstat" id="pstat-' + p[0] + '">لسه ما اخترتش صورة.</div><div class="ths" id="ths-' + p[0] + '"></div></div>'; }).join('') + '</div>' +
       '<div class="sec"><h3>رأي الباحث الاجتماعي</h3><div class="grid"><div class="full"><label>الرأي</label><textarea id="b-opinion" placeholder="رأي الباحث الاجتماعي"></textarea></div>' +
       '<div><label>تاريخ البحث</label><input id="b-rdate" type="date"></div><div><label>اسم الباحث (للتوقيع)</label><input id="b-researcher" type="text"></div></div></div>' +
       '<div class="sec"><h3>بيانات إضافية (اختياري)</h3><div class="grid"><div><label>نوع الدعم</label><input id="b-type" type="text" list="b-type-dl"></div>' +
@@ -178,6 +180,7 @@
     var files = Array.prototype.slice.call(inp.files || []);
     try { inp.value = ''; } catch (e) {}
     pmsg(group, '');
+    pstat(group, files.length ? ('وصل ' + files.length + ' ملف — جاري التجهيز…') : 'مفيش ملف وصل للبرنامج من اختيار الصور.');
     if (!files.length) {
       pmsg(group, 'الصورة ما وصلتش للبرنامج. جرّب تختارها من «الملفات» أو «المعرض» بدل «جوجل فوتوز»، ولو نفس الحكاية جرّب تصوّرها بالكاميرا من هنا.');
       return;
@@ -196,6 +199,7 @@
       });
     }, Promise.resolve()).then(function () {
       try { renderThumbs(group); } catch (e) {}
+      pstat(group, 'تمت إضافة ' + ok + ' صورة' + (bad.length ? ' وفشل ' + bad.length : '') + ' — ' + new Date().toLocaleTimeString('ar-EG'));
       if (bad.length) {
         pmsg(group, (quota ? 'مساحة التخزين على الجهاز مليانة. ' : 'مقدرتش أضيف: ' + bad.join(' / ') + '. ') +
           (quota ? 'امسح صور قديمة أو اعمل نسخة احتياطية وبعدين جرّب تاني.' : 'جرّب صورة تانية، أو صوّرها بالكاميرا من هنا.'));
@@ -402,8 +406,12 @@
       var n = document.createElement('p'); n.className = 'lock-hint'; n.textContent = 'ملحوظة: نسخة الجيميل والتصدير العادي بيحفظوا كل البيانات من غير الصور (عشان حجم الملف). عشان تنقل الصور لجهاز تاني استخدم «النسخة الكاملة بالصور».'; bk.parentNode.appendChild(n);
     }
     window.renderBens();
+    PH.forEach(function (pp) {
+      var inp = document.getElementById('page-ben').querySelector('input[onchange*="' + pp[0] + '"]');
+      if (inp) inp.addEventListener('click', function () { pstat(pp[0], 'فتحت اختيار الصور… (' + new Date().toLocaleTimeString('ar-EG') + ')'); });
+    });
     try { var ft = document.querySelector('footer'), sp = ft && ft.querySelector('span'); if (sp) sp.textContent = 'نسخة 28'; } catch (e) {}
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
-document.addEventListener('DOMContentLoaded',function(){var f=document.querySelector('footer'),s=f&&f.querySelector('span');if(s)s.textContent='نسخة 29';});
+document.addEventListener('DOMContentLoaded',function(){var f=document.querySelector('footer'),s=f&&f.querySelector('span');if(s)s.textContent='نسخة 30';});
