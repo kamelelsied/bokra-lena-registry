@@ -410,8 +410,39 @@
       var inp = document.getElementById('page-ben').querySelector('input[onchange*="' + pp[0] + '"]');
       if (inp) inp.addEventListener('click', function () { pstat(pp[0], 'فتحت اختيار الصور… (' + new Date().toLocaleTimeString('ar-EG') + ')'); });
     });
-    try { var ft = document.querySelector('footer'), sp = ft && ft.querySelector('span'); if (sp) sp.textContent = 'نسخة 28'; } catch (e) {}
+    try {
+      var ft = document.querySelector('footer'), sp = ft && ft.querySelector('span'); if (sp) sp.textContent = 'نسخة 31';
+      if (ft && !document.getElementById('bl-upd')) {
+        var ub = document.createElement('button');
+        ub.id = 'bl-upd'; ub.type = 'button'; ub.textContent = '🔄 حدّث البرنامج';
+        ub.style.cssText = 'margin:6px;padding:6px 12px;border:1px solid #1f8a82;background:#fff;color:#1f8a82;border-radius:10px;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer';
+        ub.onclick = function () { window.blForceUpdate(); };
+        ft.insertBefore(ub, ft.firstChild);
+        var ls = document.getElementById('lock-screen');
+        if (ls && !document.getElementById('bl-upd-lock')) {
+          var u2 = ub.cloneNode(true); u2.id = 'bl-upd-lock';
+          u2.style.cssText = 'position:fixed;bottom:14px;left:50%;transform:translateX(-50%);z-index:400;padding:8px 16px;border:1px solid #1f8a82;background:#fff;color:#1f8a82;border-radius:12px;font-family:inherit;font-size:14px;font-weight:700;cursor:pointer';
+          u2.onclick = function () { window.blForceUpdate(); };
+          ls.appendChild(u2);
+        }
+      }
+    } catch (e) {}
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
-document.addEventListener('DOMContentLoaded',function(){var f=document.querySelector('footer'),s=f&&f.querySelector('span');if(s)s.textContent='نسخة 30';});
+document.addEventListener('DOMContentLoaded',function(){var f=document.querySelector('footer'),s=f&&f.querySelector('span');if(s)s.textContent='نسخة 31';});
+
+/* «حدّث البرنامج»: drop the service worker and every cache, then reload fresh.
+   Records live in localStorage/IndexedDB and are never touched by this. */
+window.blForceUpdate = function () {
+  var done = function () {
+    var u = location.href.split('#')[0].split('?')[0] + '?v=' + Date.now();
+    location.replace(u);
+  };
+  var jobs = [];
+  try { if ('serviceWorker' in navigator) jobs.push(navigator.serviceWorker.getRegistrations().then(function (rs) { return Promise.all(rs.map(function (r) { return r.unregister(); })); })); } catch (e) {}
+  try { if (window.caches) jobs.push(caches.keys().then(function (ks) { return Promise.all(ks.map(function (k) { return caches.delete(k); })); })); } catch (e) {}
+  if (!jobs.length) { done(); return; }
+  Promise.all(jobs).then(done).catch(done);
+  setTimeout(done, 1500);
+};
