@@ -90,6 +90,7 @@
     '.pf-g{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;font-size:14px}.pf-g b{color:#33514e}' +
     '.phs img{width:48%;max-height:260px;object-fit:contain;border:1px solid #bbb;margin:2px;border-radius:6px}.phs.personal img{width:130px;height:150px;object-fit:cover}' +
     '.pmsg{display:none;margin-top:6px;padding:6px 8px;border-radius:8px;background:#fdecec;color:#b03a3a;font-size:13px;font-weight:700;line-height:1.7}' +
+    '.nm{color:#1f8a82;font-weight:700;cursor:pointer}.nm:hover{text-decoration:underline}.acts-m{display:none;flex-wrap:wrap;gap:6px;margin-top:6px}@media(max-width:760px){.act-col{display:none}.acts-m{display:flex}td.nm-cell{padding-top:8px;padding-bottom:8px}}' +
     '.pr-sec{margin:10px 0;page-break-inside:avoid}.pr-sec h3{font-size:14px;background:#e8f3f2;padding:4px 8px;margin-bottom:6px;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
     '.pr-kv{display:grid;grid-template-columns:1fr 1fr;gap:4px 16px;font-size:13px;line-height:1.8}' +
     '#big-photo{position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:300;display:none;align-items:center;justify-content:center}#big-photo img{max-width:95%;max-height:95%}' +
@@ -271,16 +272,21 @@
       if (q && hay.indexOf(q) === -1) return;
       shown++;
       var tr = document.createElement('tr');
-      tr.innerHTML = '<td>' + E(b.code) + '</td><td>' + E(b.name) + '</td><td>' + E(b.nid) + '</td><td>' + E(b.phone) + '</td><td>' + E(b.marital) + '</td><td>' + (b.children || []).length + '</td>' +
+      var acts = '<button class="btn btn-ghost btn-sm" onclick="event.stopPropagation();viewBen(\'' + b.id + '\')">الملف</button>' +
+        '<button class="btn btn-ghost btn-sm" onclick="event.stopPropagation();aidFor(\'' + b.id + '\')">المساعدات</button>' +
+        '<button class="btn btn-ghost btn-sm" onclick="event.stopPropagation();editBen(\'' + b.id + '\')">تعديل</button>' +
+        '<button class="btn btn-danger btn-sm" onclick="event.stopPropagation();delBen(\'' + b.id + '\')">مسح</button>';
+      tr.innerHTML = '<td>' + E(b.code) + '</td>' +
+        '<td class="nm-cell" onclick="viewBen(\'' + b.id + '\')"><span class="nm">' + E(b.name) + '</span><div class="acts-m">' + acts + '</div></td>' +
+        '<td>' + E(b.nid) + '</td><td>' + E(b.phone) + '</td><td>' + E(b.marital) + '</td><td>' + (b.children || []).length + '</td>' +
         '<td title="' + E(b.notes || '') + '" style="max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + E(b.notes || '') + '</td>' +
-        '<td class="no-print"><div class="row-actions"><button class="btn btn-ghost btn-sm" onclick="viewBen(\'' + b.id + '\')">الملف</button>' +
-        '<button class="btn btn-ghost btn-sm" onclick="aidFor(\'' + b.id + '\')">المساعدات</button>' +
-        '<button class="btn btn-ghost btn-sm" onclick="editBen(\'' + b.id + '\')">تعديل</button>' +
-        '<button class="btn btn-danger btn-sm" onclick="delBen(\'' + b.id + '\')">مسح</button></div></td>';
+        '<td class="no-print act-col"><div class="row-actions">' + acts + '</div></td>';
       body.appendChild(tr);
     });
-    $('ben-empty').style.display = shown ? 'none' : '';
-    $('stat-ben').textContent = arr.length; $('stat-kids').textContent = kids;
+    var be = $('ben-empty'), sb = $('stat-ben'), sk = $('stat-kids');
+    if (be) be.style.display = shown ? 'none' : '';
+    if (sb) sb.textContent = arr.length;
+    if (sk) sk.textContent = kids;
   };
 
   /* ---------- profile (view + print) ---------- */
@@ -396,7 +402,8 @@
       var n = document.createElement('p'); n.className = 'lock-hint'; n.textContent = 'ملحوظة: نسخة الجيميل والتصدير العادي بيحفظوا كل البيانات من غير الصور (عشان حجم الملف). عشان تنقل الصور لجهاز تاني استخدم «النسخة الكاملة بالصور».'; bk.parentNode.appendChild(n);
     }
     window.renderBens();
+    try { var ft = document.querySelector('footer'), sp = ft && ft.querySelector('span'); if (sp) sp.textContent = 'نسخة 28'; } catch (e) {}
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
-  document.addEventListener('DOMContentLoaded',function(){var f=document.querySelector('footer'),s=f&&f.querySelector('span');if(s)s.textContent='نسخة 28';});
 })();
+document.addEventListener('DOMContentLoaded',function(){var f=document.querySelector('footer'),s=f&&f.querySelector('span');if(s)s.textContent='نسخة 29';});
