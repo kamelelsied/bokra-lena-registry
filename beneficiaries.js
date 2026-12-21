@@ -61,6 +61,21 @@
       im.src = url;
     });
   }
+  var pickTimer = null;
+  function pickStart(group) {
+    try { localStorage.setItem('bokralena_pickwait', JSON.stringify({ g: group, ts: Date.now() })); } catch (e) {}
+    var t0 = Date.now();
+    pstat(group, 'فتحت اختيار الصور… جاري الانتظار');
+    clearInterval(pickTimer);
+    pickTimer = setInterval(function () {
+      var sec = Math.round((Date.now() - t0) / 1000);
+      pstat(group, 'مستني الصورة… (' + sec + ' ثانية)');
+      if (sec === 60) pmsg(group, 'اختيار الصور فتح ومفيش صورة رجعت للبرنامج. جرّب تختار الصورة من «الملفات» بدل «جوجل فوتوز»، أو صوّرها بالكاميرا من هنا.');
+    }, 3000);
+  }
+  function pickDone() { clearInterval(pickTimer); pickTimer = null; try { localStorage.removeItem('bokralena_pickwait'); } catch (e) {} }
+  window.blPickDone = pickDone;
+
   function pmsg(group, txt) { var b = $('pmsg-' + group); if (!b) return; b.textContent = txt || ''; b.style.display = txt ? 'block' : 'none'; }
   function pstat(group, txt) { var b = $('pstat-' + group); if (!b) return; b.textContent = txt; }
 
@@ -179,6 +194,7 @@
   window.addPhotos = function (group, inp) {
     var files = Array.prototype.slice.call(inp.files || []);
     try { inp.value = ''; } catch (e) {}
+    pickDone();
     pmsg(group, '');
     pstat(group, files.length ? ('وصل ' + files.length + ' ملف — جاري التجهيز…') : 'مفيش ملف وصل للبرنامج من اختيار الصور.');
     if (!files.length) {
@@ -408,10 +424,18 @@
     window.renderBens();
     PH.forEach(function (pp) {
       var inp = document.getElementById('page-ben').querySelector('input[onchange*="' + pp[0] + '"]');
-      if (inp) inp.addEventListener('click', function () { pstat(pp[0], 'فتحت اختيار الصور… (' + new Date().toLocaleTimeString('ar-EG') + ')'); });
+      if (inp) inp.addEventListener('click', function () { pickStart(pp[0]); });
     });
     try {
-      var ft = document.querySelector('footer'), sp = ft && ft.querySelector('span'); if (sp) sp.textContent = 'نسخة 31';
+      var pw = JSON.parse(localStorage.getItem('bokralena_pickwait') || 'null');
+      if (pw && pw.g && (Date.now() - pw.ts) < 900000) {
+        pmsg(pw.g, 'الصفحة قفلت وفتحت وانت بتختار الصورة، فالصورة ما وصلتش للبرنامج. جرّب تختارها تاني، ولو نفس الحكاية كل مرة اختارها من «الملفات» بدل «جوجل فوتوز».');
+        pstat(pw.g, 'آخر محاولة: رجعت من غير صورة (' + new Date(pw.ts).toLocaleTimeString('ar-EG') + ')');
+      }
+      localStorage.removeItem('bokralena_pickwait');
+    } catch (e) {}
+    try {
+      var ft = document.querySelector('footer'), sp = ft && ft.querySelector('span'); if (sp) sp.textContent = 'نسخة 32';
       if (ft && !document.getElementById('bl-upd')) {
         var ub = document.createElement('button');
         ub.id = 'bl-upd'; ub.type = 'button'; ub.textContent = '🔄 حدّث البرنامج';
@@ -430,7 +454,7 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
-document.addEventListener('DOMContentLoaded',function(){var f=document.querySelector('footer'),s=f&&f.querySelector('span');if(s)s.textContent='نسخة 31';});
+document.addEventListener('DOMContentLoaded',function(){var f=document.querySelector('footer'),s=f&&f.querySelector('span');if(s)s.textContent='نسخة 32';});
 
 /* «حدّث البرنامج»: drop the service worker and every cache, then reload fresh.
    Records live in localStorage/IndexedDB and are never touched by this. */
