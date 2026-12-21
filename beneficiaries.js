@@ -48,17 +48,20 @@
   }
   function resize(file) {
     return new Promise(function (res, rej) {
-      var url = URL.createObjectURL(file), im = new Image();
+      var url = URL.createObjectURL(file), im = new Image(), done = false;
+      var to = setTimeout(function () { if (done) return; done = true; try { URL.revokeObjectURL(url); } catch (e) {} rej(new Error('timeout')); }, 20000);
       im.onload = function () {
+        if (done) return; done = true; clearTimeout(to);
         var m = 1000, s = Math.min(1, m / Math.max(im.width, im.height)), c = document.createElement('canvas');
         c.width = Math.round(im.width * s); c.height = Math.round(im.height * s);
         var x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height);
         URL.revokeObjectURL(url); res(c.toDataURL('image/jpeg', 0.72));
       };
-      im.onerror = function () { URL.revokeObjectURL(url); rej(); };
+      im.onerror = function () { if (done) return; done = true; clearTimeout(to); URL.revokeObjectURL(url); rej(new Error('decode')); };
       im.src = url;
     });
   }
+  function pmsg(group, txt) { var b = $('pmsg-' + group); if (!b) return; b.textContent = txt || ''; b.style.display = txt ? 'block' : 'none'; }
 
   /* ---------- codes / migration ---------- */
   function nextCode(arr) {
@@ -86,6 +89,7 @@
     '.th button{position:absolute;top:2px;left:2px;background:rgba(176,58,58,.9);color:#fff;border:none;border-radius:50%;width:22px;height:22px;font-size:12px;cursor:pointer}' +
     '.pf-g{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;font-size:14px}.pf-g b{color:#33514e}' +
     '.phs img{width:48%;max-height:260px;object-fit:contain;border:1px solid #bbb;margin:2px;border-radius:6px}.phs.personal img{width:130px;height:150px;object-fit:cover}' +
+    '.pmsg{display:none;margin-top:6px;padding:6px 8px;border-radius:8px;background:#fdecec;color:#b03a3a;font-size:13px;font-weight:700;line-height:1.7}' +
     '.pr-sec{margin:10px 0;page-break-inside:avoid}.pr-sec h3{font-size:14px;background:#e8f3f2;padding:4px 8px;margin-bottom:6px;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
     '.pr-kv{display:grid;grid-template-columns:1fr 1fr;gap:4px 16px;font-size:13px;line-height:1.8}' +
     '#big-photo{position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:300;display:none;align-items:center;justify-content:center}#big-photo img{max-width:95%;max-height:95%}' +
@@ -119,7 +123,7 @@
       '<div class="sec"><h3>الأولاد (الاسم والسن والرقم القومي)</h3><div id="kids"></div><button class="btn btn-ghost btn-sm" type="button" onclick="addKid()">+ إضافة ولد</button></div>' +
       '<div class="sec chks"><h3>إثبات الدخل</h3>' + INCOME.map(function (i) { return '<label><input type="checkbox" id="inc-' + i[0] + '">' + i[1] + '</label>'; }).join('') + '</div>' +
       '<div class="sec"><h3>الصور والمستندات</h3><p class="lock-hint" style="margin:0 0 8px">الصور بتتصغر تلقائيا وبتتحفظ على الجهاز بس. على الموبايل تقدر تصور بالكاميرا أو تختار من المعرض.</p>' +
-      PH.map(function (p) { return '<div style="margin-bottom:12px"><label>' + p[1] + '</label><input type="file" accept="image/*" multiple onchange="addPhotos(\'' + p[0] + '\',this)"><div class="ths" id="ths-' + p[0] + '"></div></div>'; }).join('') + '</div>' +
+      PH.map(function (p) { return '<div style="margin-bottom:12px"><label>' + p[1] + '</label><input type="file" accept="image/*" multiple onchange="addPhotos(\'' + p[0] + '\',this)"><div class="pmsg" id="pmsg-' + p[0] + '"></div><div class="ths" id="ths-' + p[0] + '"></div></div>'; }).join('') + '</div>' +
       '<div class="sec"><h3>رأي الباحث الاجتماعي</h3><div class="grid"><div class="full"><label>الرأي</label><textarea id="b-opinion" placeholder="رأي الباحث الاجتماعي"></textarea></div>' +
       '<div><label>تاريخ البحث</label><input id="b-rdate" type="date"></div><div><label>اسم الباحث (للتوقيع)</label><input id="b-researcher" type="text"></div></div></div>' +
       '<div class="sec"><h3>بيانات إضافية (اختياري)</h3><div class="grid"><div><label>نوع الدعم</label><input id="b-type" type="text" list="b-type-dl"></div>' +
@@ -165,14 +169,37 @@
     F.photos[group].forEach(function (pid) {
       var d = document.createElement('div'); d.className = 'th'; d.innerHTML = '<img><button type="button">✕</button>'; box.appendChild(d);
       d.querySelector('button').onclick = function () { rmPhoto(group, pid); };
-      pget(pid).then(function (v) { var im = d.querySelector('img'); im.src = v || ''; im.onclick = function () { showBig(v); }; });
+      pget(pid).then(function (v) { var im = d.querySelector('img'); im.src = v || ''; im.onclick = function () { showBig(v); }; })
+        .catch(function () { d.innerHTML = '<span style="font-size:11px;color:#b03a3a;padding:4px;display:block;text-align:center">صورة مش مقروءة</span>'; });
     });
   }
   window.addPhotos = function (group, inp) {
-    var files = Array.prototype.slice.call(inp.files); inp.value = '';
+    var files = Array.prototype.slice.call(inp.files || []);
+    try { inp.value = ''; } catch (e) {}
+    pmsg(group, '');
+    if (!files.length) {
+      pmsg(group, 'الصورة ما وصلتش للبرنامج. جرّب تختارها من «الملفات» أو «المعرض» بدل «جوجل فوتوز»، ولو نفس الحكاية جرّب تصوّرها بالكاميرا من هنا.');
+      return;
+    }
+    var ok = 0, bad = [], quota = false;
     files.reduce(function (p, f) {
-      return p.then(function () { return resize(f).then(function (url) { var pid = 'p' + uid(); return pput(pid, url).then(function () { F.photos[group].push(pid); F.added.push(pid); }); }); }).catch(function () { alert('معرفتش أقرا صورة من الصور'); });
-    }, Promise.resolve()).then(function () { renderThumbs(group); });
+      return p.then(function () {
+        return resize(f).then(function (url) {
+          if (!url || url.length < 100) throw new Error('empty');
+          var pid = 'p' + uid();
+          return pput(pid, url).then(function () { F.photos[group].push(pid); F.added.push(pid); ok++; });
+        }).catch(function (e) {
+          if (e && /Quota/i.test(String(e.name || '') + String(e.message || ''))) quota = true;
+          bad.push((f.name || 'صورة') + ' (' + Math.round((f.size || 0) / 1024) + ' ك.ب، ' + (f.type || 'نوع غير معروف') + ')');
+        });
+      });
+    }, Promise.resolve()).then(function () {
+      try { renderThumbs(group); } catch (e) {}
+      if (bad.length) {
+        pmsg(group, (quota ? 'مساحة التخزين على الجهاز مليانة. ' : 'مقدرتش أضيف: ' + bad.join(' / ') + '. ') +
+          (quota ? 'امسح صور قديمة أو اعمل نسخة احتياطية وبعدين جرّب تاني.' : 'جرّب صورة تانية، أو صوّرها بالكاميرا من هنا.'));
+      }
+    });
   };
   function rmPhoto(group, pid) {
     F.photos[group] = F.photos[group].filter(function (p) { return p !== pid; });
