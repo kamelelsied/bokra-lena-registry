@@ -398,4 +398,5 @@
     window.renderBens();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+  document.addEventListener('DOMContentLoaded',function(){var f=document.querySelector('footer'),s=f&&f.querySelector('span');if(s)s.textContent='نسخة 28';});
 })();
