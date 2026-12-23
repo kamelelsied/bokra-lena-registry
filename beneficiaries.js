@@ -90,7 +90,6 @@
       if (!b.code) { b.code = nextCode(arr); ch = true; }
       if (!b.children) { b.children = []; ch = true; }
       if (!b.income) { b.income = {}; ch = true; }
-      if (b.husbandIncome == null) { b.husbandIncome = ''; ch = true; }
       if (!b.photos) { b.photos = { personal: [], ids: [], births: [], pension: [] }; ch = true; }
     });
     if (ch) sv(LS, arr);
