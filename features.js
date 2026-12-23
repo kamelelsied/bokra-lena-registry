@@ -6,7 +6,7 @@
   var DAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
   var BASE_TYPES = ['مساعدات غذائية', 'مساعدات عينية', 'مساعدة نقدية', 'علاج / كشف طبي', 'ملابس', 'أدوات مدرسية', 'كفالة يتيم', 'أخرى'];
   var VOL_FIELDS = [['name', 'الاسم'], ['phone', 'التليفون'], ['area', 'المنطقة'], ['role', 'النشاط'], ['notes', 'ملاحظات']];
-  var BEN_FIELDS = [['code', 'كود المستفيد'], ['name', 'اسم المستفيد'], ['nid', 'الرقم القومي'], ['addr', 'العنوان'], ['phone', 'رقم الموبايل'], ['husband', 'اسم الزوج'], ['husbandNid', 'الرقم القومي للزوج'], ['marital', 'الحالة الاجتماعية'], ['opinion', 'رأي الباحث الاجتماعي'], ['researchDate', 'تاريخ البحث'], ['notes', 'ملاحظات']];
+  var BEN_FIELDS = [['code', 'كود المستفيد'], ['name', 'اسم المستفيد'], ['nid', 'الرقم القومي'], ['addr', 'العنوان'], ['phone', 'رقم الموبايل'], ['husband', 'اسم الزوج'], ['husbandNid', 'الرقم القومي للزوج'], ['husbandIncome', 'قبض الزوج'], ['marital', 'الحالة الاجتماعية'], ['opinion', 'رأي الباحث الاجتماعي'], ['researchDate', 'تاريخ البحث'], ['notes', 'ملاحظات']];
   var SYN = {
     name: ['اسم', 'name', 'متطوع', 'مستفيد'],
     nid: ['قومي', 'بطاقه', 'هويه', 'nid', 'national', 'id'],
@@ -469,7 +469,7 @@
     var rec = { id: uid(), date: today(), x: {} };
     (kind === 'vol' ? VOL_FIELDS : BEN_FIELDS).forEach(function (f) { rec[f[0]] = m[f[0]] != null ? row[m[f[0]]] : ''; });
     if (rec.phone && /^1\d{9}$/.test(rec.phone)) rec.phone = '0' + rec.phone;
-    if (kind === 'ben' && rec.marital) { var nm = norm(rec.marital), mm = ''; [['متزوج', 'متزوجة'], ['ارمل', 'أرملة'], ['مطلق', 'مطلقة'], ['هجر', 'حالة هجر'], ['مرض', 'حالة مرضية']].forEach(function (p) { if (!mm && nm.indexOf(p[0]) !== -1) mm = p[1]; }); rec.marital = mm; }
+    if (kind === 'ben' && rec.marital) { var nm = norm(rec.marital), mm = ''; [['متزوج', 'متزوجة'], ['ارمل', 'أرملة'], ['مطلق', 'مطلقة'], ['هجر', 'حالة هجر'], ['مرض', 'حالة مرضية'], ['مسجون', 'أسره مسجون']].forEach(function (p) { if (!mm && nm.indexOf(p[0]) !== -1) mm = p[1]; }); rec.marital = mm; }
     if (rec.nid) { var sn = String(rec.nid).trim(); if (/^[0-9.]+[eE]\+?[0-9]+$/.test(sn)) { var nn = Number(sn); if (isFinite(nn)) sn = nn.toFixed(0); } rec.nid = sn.replace(/\.0+$/, ''); if (window.__dupDigits) rec.nid = window.__dupDigits(rec.nid); }
     if (rec.husbandNid) { var hd = window.__dupDigits ? window.__dupDigits(String(rec.husbandNid).replace(/\.0+$/, '')) : String(rec.husbandNid); rec.husbandNid = hd.length === 14 ? hd : ''; }
     extraCols.forEach(function (i) { if (row[i]) rec.x[imp.headers[i]] = row[i]; });

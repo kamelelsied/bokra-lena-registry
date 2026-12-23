@@ -141,7 +141,7 @@
       o = { 'الكود': r.code, 'الاسم': r.name, 'الرقم القومي': r.nid, 'العنوان': r.addr, 'الموبايل': r.phone, 'اسم الزوج': r.husband, 'الرقم القومي للزوج': r.husbandNid,
         'الحالة الاجتماعية': r.marital, 'عدد الأولاد': (r.children || []).length,
         'الأولاد': (r.children || []).map(function (k) { return k.name + ' (' + (k.age || '؟') + ' سنة) ' + (k.nid || ''); }).join(' | '),
-        'إثبات الدخل': inc, 'رأي الباحث': r.opinion, 'تاريخ البحث': r.researchDate, 'الباحث': r.researcher, 'نوع الدعم': r.type, 'عدد الأفراد': r.family, 'ملاحظات': r.notes,
+        'إثبات الدخل': inc, 'قبض الزوج': r.husbandIncome, 'رأي الباحث': r.opinion, 'تاريخ البحث': r.researchDate, 'الباحث': r.researcher, 'نوع الدعم': r.type, 'عدد الأفراد': r.family, 'ملاحظات': r.notes,
         'تاريخ التسجيل': r.date, 'عدد الصور (على الجهاز)': np };
     } else {
       var code = '';
