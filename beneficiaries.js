@@ -438,7 +438,7 @@
       localStorage.removeItem('bokralena_pickwait');
     } catch (e) {}
     try {
-      var ft = document.querySelector('footer'), sp = ft && ft.querySelector('span'); if (sp) sp.textContent = 'نسخة 32';
+      var ft = document.querySelector('footer'), sp = ft && ft.querySelector('span'); if (sp) sp.textContent = 'نسخة 33';
       if (ft && !document.getElementById('bl-upd')) {
         var ub = document.createElement('button');
         ub.id = 'bl-upd'; ub.type = 'button'; ub.textContent = '🔄 حدّث البرنامج';
@@ -457,7 +457,7 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
-document.addEventListener('DOMContentLoaded',function(){var f=document.querySelector('footer'),s=f&&f.querySelector('span');if(s)s.textContent='نسخة 32';});
+document.addEventListener('DOMContentLoaded',function(){var f=document.querySelector('footer'),s=f&&f.querySelector('span');if(s)s.textContent='نسخة 33';});
 
 /* «حدّث البرنامج»: drop the service worker and every cache, then reload fresh.
    Records live in localStorage/IndexedDB and are never touched by this. */
