@@ -3,7 +3,7 @@
   'use strict';
   var LS = 'bokralena_beneficiaries';
   var MARITAL = ['متزوجة', 'أرملة', 'مطلقة', 'حالة هجر', 'حالة مرضية', 'أسره مسجون'];
-  var INCOME = [['takaful', 'معاش تكافل وكرامة'], ['husband', 'معاش الزوج'], ['child', 'معاش الولد']];
+  var INCOME = [['takaful', 'معاش تكافل وكرامة'], ['husband', 'معاش الزوج'], ['child', 'معاش الولد'], ['hincome', 'قبض الزوج']];
   var PH = [['personal', 'الصورة الشخصية للمستفيد'], ['ids', 'صور البطاقة الشخصية (المستفيد والزوج)'], ['births', 'شهادات الميلاد / بطاقات الأولاد'], ['pension', 'صورة إثبات المعاش']];
   var DAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
   function $(id) { return document.getElementById(id); }
@@ -256,7 +256,7 @@
       husband: val('b-husband'), husbandNid: val('b-hnid'), marital: $('b-marital').value,
       children: F.children.filter(function (k) { return k.name || k.age || k.nid; }),
       husbandIncome: val('b-hincome'),
-      income: { takaful: $('inc-takaful').checked, husband: $('inc-husband').checked, child: $('inc-child').checked },
+      income: { takaful: $('inc-takaful').checked, husband: $('inc-husband').checked, child: $('inc-child').checked, hincome: $('inc-hincome').checked },
       photos: F.photos, opinion: val('b-opinion'), researchDate: $('b-rdate').value, researcher: val('b-researcher'),
       type: val('b-type'), family: val('b-family'), notes: val('b-notes'), date: old ? old.date : new Date().toISOString().slice(0, 10)
     });
@@ -452,7 +452,7 @@
       localStorage.removeItem('bokralena_pickwait');
     } catch (e) {}
     try {
-      var ft = document.querySelector('footer'), sp = ft && ft.querySelector('span'); if (sp) sp.textContent = 'نسخة 33';
+      var ft = document.querySelector('footer'), sp = ft && ft.querySelector('span'); if (sp) sp.textContent = 'نسخة 34';
       if (ft && !document.getElementById('bl-upd')) {
         var ub = document.createElement('button');
         ub.id = 'bl-upd'; ub.type = 'button'; ub.textContent = '🔄 حدّث البرنامج';
@@ -471,7 +471,7 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
-document.addEventListener('DOMContentLoaded',function(){var f=document.querySelector('footer'),s=f&&f.querySelector('span');if(s)s.textContent='نسخة 33';});
+document.addEventListener('DOMContentLoaded',function(){var f=document.querySelector('footer'),s=f&&f.querySelector('span');if(s)s.textContent='نسخة 34';});
 
 /* «حدّث البرنامج»: drop the service worker and every cache, then reload fresh.
    Records live in localStorage/IndexedDB and are never touched by this. */

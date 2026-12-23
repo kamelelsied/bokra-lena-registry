@@ -3,7 +3,7 @@
   'use strict';
   var K_CFG = 'bokralena_sync_cfg', K_Q = 'bokralena_syncq', K_ST = 'bokralena_sync_state', K_META = 'bokralena_sync_meta';
   var KEYS = { bokralena_volunteers: 'vol', bokralena_beneficiaries: 'ben', bokralena_aid: 'aid' };
-  var INCOME = { takaful: 'معاش تكافل وكرامة', husband: 'معاش الزوج', child: 'معاش الولد' };
+  var INCOME = { takaful: 'معاش تكافل وكرامة', husband: 'معاش الزوج', child: 'معاش الولد', hincome: 'قبض الزوج' };
   function $(id) { return document.getElementById(id); }
   function ld(k, d) { try { var v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } }
   var rawSet = Storage.prototype.setItem;
