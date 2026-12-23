@@ -4,6 +4,23 @@
   var LS = 'bokralena_beneficiaries';
   var MARITAL = ['متزوجة', 'أرملة', 'مطلقة', 'حالة هجر', 'حالة مرضية', 'أسره مسجون'];
   var INCOME = [['takaful', 'معاش تكافل وكرامة'], ['husband', 'معاش الزوج'], ['child', 'معاش الولد'], ['hincome', 'قبض الزوج']];
+  function amtId(key) { return key === 'hincome' ? 'b-hincome' : 'inc-amt-' + key; }
+  function amtOf(b, key) {
+    if (key === 'hincome') return b && b.husbandIncome ? String(b.husbandIncome) : '';
+    var a = (b && b.incomeAmt) || {};
+    return a[key] == null ? '' : String(a[key]);
+  }
+  var SHORT = { takaful: 'تكافل وكرامة', husband: 'معاش الزوج', child: 'معاش الولد', hincome: 'قبض الزوج' };
+  function incSummary(b) {
+    var parts = [];
+    INCOME.forEach(function (i) { var v = amtOf(b, i[0]); if (v) parts.push(SHORT[i[0]] + ': ' + v); });
+    return parts.join(' | ');
+  }
+  function incomeRow(i) {
+    var key = i[0], id = amtId(key);
+    return '<div style="margin-bottom:10px"><label><input type="checkbox" id="inc-' + key + '">' + i[1] + '</label>' +
+      '<input id="' + id + '" type="text" inputmode="decimal" style="width:100%;box-sizing:border-box;margin-top:4px" placeholder="المبلغ بالجنيه (اختياري)" oninput="hincNum(this)"></div>';
+  }
   var PH = [['personal', 'الصورة الشخصية للمستفيد'], ['ids', 'صور البطاقة الشخصية (المستفيد والزوج)'], ['births', 'شهادات الميلاد / بطاقات الأولاد'], ['pension', 'صورة إثبات المعاش']];
   var DAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
   function $(id) { return document.getElementById(id); }
@@ -139,8 +156,7 @@
       '<div><label>الرقم القومي للزوج</label><input id="b-hnid" type="text" inputmode="numeric" maxlength="14"></div></div></div>' +
       '<div class="sec"><h3>الحالة الاجتماعية</h3><select id="b-marital"><option value="">اختار...</option>' + MARITAL.map(function (m) { return '<option>' + m + '</option>'; }).join('') + '</select></div>' +
       '<div class="sec"><h3>الأولاد (الاسم والسن والرقم القومي)</h3><div id="kids"></div><button class="btn btn-ghost btn-sm" type="button" onclick="addKid()">+ إضافة ولد</button></div>' +
-      '<div class="sec chks"><h3>إثبات الدخل</h3>' + INCOME.map(function (i) { return '<label><input type="checkbox" id="inc-' + i[0] + '">' + i[1] + '</label>'; }).join('') +
-      '<div style="margin-top:10px"><label for="b-hincome">قبض الزوج (بالجنيه)</label><input id="b-hincome" type="text" inputmode="decimal" style="width:100%;box-sizing:border-box" placeholder="مثال: 3500" oninput="hincNum(this)" onpaste="setTimeout(function(){hincNum(document.getElementById(\'b-hincome\'))},0)"></div></div>' +
+      '<div class="sec chks"><h3>إثبات الدخل (المبالغ بالجنيه)</h3>' + INCOME.map(incomeRow).join('') + '</div>' +
       '<div class="sec"><h3>الصور والمستندات</h3><p class="lock-hint" style="margin:0 0 8px">الصور بتتصغر تلقائيا وبتتحفظ على الجهاز بس. على الموبايل تقدر تصور بالكاميرا أو تختار من المعرض.</p>' +
       PH.map(function (p) { return '<div style="margin-bottom:12px"><label>' + p[1] + '</label><input type="file" accept="image/*" multiple onchange="addPhotos(\'' + p[0] + '\',this)"><div class="pmsg" id="pmsg-' + p[0] + '"></div><div class="pstat" id="pstat-' + p[0] + '">لسه ما اخترتش صورة.</div><div class="ths" id="ths-' + p[0] + '"></div></div>'; }).join('') + '</div>' +
       '<div class="sec"><h3>رأي الباحث الاجتماعي</h3><div class="grid"><div class="full"><label>الرأي</label><textarea id="b-opinion" placeholder="رأي الباحث الاجتماعي"></textarea></div>' +
@@ -153,7 +169,7 @@
       '<div class="form-actions" id="ben-edit-actions" style="display:none"><button class="btn btn-ghost" onclick="cancelEdit(\'ben\')">إلغاء التعديل</button></div></div>' +
       '<div class="card"><div class="search-row"><input id="ben-search" type="search" placeholder="ابحث بالكود أو الاسم أو الرقم القومي أو التليفون..." oninput="renderBens()"></div>' +
       '<div class="tools-row"><button class="btn btn-ghost btn-sm" onclick="printList(\'ben\')">🖨 طباعة الكشف</button><button class="btn btn-ghost btn-sm" onclick="impOpen(\'ben\')">📥 رفع شيت</button><button class="btn btn-ghost btn-sm" onclick="exportCSV(\'ben\')">📊 تصدير Excel</button></div>' +
-      '<div class="table-scroll"><table><thead><tr><th>الكود</th><th>الاسم</th><th>الرقم القومي</th><th>التليفون</th><th>الحالة</th><th>الأولاد</th><th>قبض الزوج</th><th>ملاحظات</th><th class="no-print"></th></tr></thead><tbody id="ben-body"></tbody></table>' +
+      '<div class="table-scroll"><table><thead><tr><th>الكود</th><th>الاسم</th><th>الرقم القومي</th><th>التليفون</th><th>الحالة</th><th>الأولاد</th><th>مبالغ إثبات الدخل</th><th>ملاحظات</th><th class="no-print"></th></tr></thead><tbody id="ben-body"></tbody></table>' +
       '<div class="empty" id="ben-empty">لسه مفيش مستفيدين مسجلين. ابدأ بإضافة أول مستفيد فوق.</div></div></div>';
     renderKids(); setCode();
   }
@@ -257,6 +273,7 @@
       children: F.children.filter(function (k) { return k.name || k.age || k.nid; }),
       husbandIncome: val('b-hincome'),
       income: { takaful: $('inc-takaful').checked, husband: $('inc-husband').checked, child: $('inc-child').checked, hincome: $('inc-hincome').checked },
+      incomeAmt: { takaful: val('inc-amt-takaful'), husband: val('inc-amt-husband'), child: val('inc-amt-child') },
       photos: F.photos, opinion: val('b-opinion'), researchDate: $('b-rdate').value, researcher: val('b-researcher'),
       type: val('b-type'), family: val('b-family'), notes: val('b-notes'), date: old ? old.date : new Date().toISOString().slice(0, 10)
     });
@@ -274,6 +291,8 @@
     set('b-code', b.code || ''); set('b-name', b.name); set('b-nid', b.nid); set('b-phone', b.phone); set('b-addr', b.addr);
     set('b-husband', b.husband); set('b-hnid', b.husbandNid); set('b-marital', b.marital || '');
     set('b-hincome', b.husbandIncome);
+    var ia = b.incomeAmt || {};
+    ['takaful', 'husband', 'child'].forEach(function (k) { set('inc-amt-' + k, ia[k]); });
     set('b-opinion', b.opinion); set('b-rdate', b.researchDate); set('b-researcher', b.researcher);
     set('b-type', b.type); set('b-family', b.family); set('b-notes', b.notes);
     INCOME.forEach(function (i) { $('inc-' + i[0]).checked = !!(b.income && b.income[i[0]]); });
@@ -315,7 +334,7 @@
         '<button class="btn btn-danger btn-sm" onclick="event.stopPropagation();delBen(\'' + b.id + '\')">مسح</button>';
       tr.innerHTML = '<td>' + E(b.code) + '</td>' +
         '<td class="nm-cell" onclick="viewBen(\'' + b.id + '\')"><span class="nm">' + E(b.name) + '</span><div class="acts-m">' + acts + '</div></td>' +
-        '<td>' + E(b.nid) + '</td><td>' + E(b.phone) + '</td><td>' + E(b.marital) + '</td><td>' + (b.children || []).length + '</td><td>' + E(b.husbandIncome) + '</td>' +
+        '<td>' + E(b.nid) + '</td><td>' + E(b.phone) + '</td><td>' + E(b.marital) + '</td><td>' + (b.children || []).length + '</td><td>' + E(incSummary(b)) + '</td>' +
         '<td title="' + E(b.notes || '') + '" style="max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + E(b.notes || '') + '</td>' +
         '<td class="no-print act-col"><div class="row-actions">' + acts + '</div></td>';
       body.appendChild(tr);
@@ -329,14 +348,15 @@
   /* ---------- profile (view + print) ---------- */
   function kv(l, v) { return '<div><b>' + l + ':</b> ' + E(v || '—') + '</div>'; }
   function profileHTML(b, imgs) {
-    var inc = INCOME.filter(function (i) { return b.income && b.income[i[0]]; }).map(function (i) { return i[1]; }).join('، ');
+    var incRows = INCOME.filter(function (i) { return (b.income && b.income[i[0]]) || amtOf(b, i[0]); })
+      .map(function (i) { return '<tr><td>' + i[1] + '</td><td>' + E(amtOf(b, i[0]) || '—') + '</td></tr>'; }).join('');
     var h = '<div class="pr-sec"><h3>بيانات المستفيد</h3><div class="pr-kv">' + kv('الكود', b.code) + kv('الاسم', b.name) + kv('الرقم القومي', b.nid) + kv('رقم الموبايل', b.phone) + kv('العنوان', b.addr) + kv('الحالة الاجتماعية', b.marital) + '</div></div>';
     h += '<div class="pr-sec"><h3>بيانات الزوج</h3><div class="pr-kv">' + kv('اسم الزوج', b.husband) + kv('الرقم القومي للزوج', b.husbandNid) + '</div></div>';
     h += '<div class="pr-sec"><h3>الأولاد</h3>';
     if ((b.children || []).length) {
       h += '<table><thead><tr><th>م</th><th>الاسم</th><th>السن</th><th>الرقم القومي</th></tr></thead><tbody>' + b.children.map(function (k, i) { return '<tr><td>' + (i + 1) + '</td><td>' + E(k.name) + '</td><td>' + E(k.age) + '</td><td>' + E(k.nid) + '</td></tr>'; }).join('') + '</tbody></table>';
     } else h += '<div>لا يوجد</div>';
-    h += '</div><div class="pr-sec"><h3>إثبات الدخل</h3><div>' + E(inc || 'لا يوجد') + '</div><div class="pr-kv" style="margin-top:6px">' + kv('قبض الزوج', b.husbandIncome) + '</div></div>';
+    h += '</div><div class="pr-sec"><h3>إثبات الدخل (بالجنيه)</h3>' + (incRows ? '<table><thead><tr><th>البند</th><th>المبلغ</th></tr></thead><tbody>' + incRows + '</tbody></table>' : '<div>لا يوجد</div>') + '</div>';
     if (b.type || b.family || b.notes) h += '<div class="pr-sec"><h3>بيانات إضافية</h3><div class="pr-kv">' + kv('نوع الدعم', b.type) + kv('عدد أفراد الأسرة', b.family) + kv('ملاحظات', b.notes) + '</div></div>';
     if (b.x && Object.keys(b.x).length) h += '<div class="pr-sec"><h3>بيانات من الشيت</h3><div class="pr-kv">' + Object.keys(b.x).map(function (k) { return kv(k, b.x[k]); }).join('') + '</div></div>';
     h += '<div class="pr-sec"><h3>رأي الباحث الاجتماعي</h3><div style="white-space:pre-wrap;min-height:40px">' + E(b.opinion || '') + '</div><div class="pr-kv" style="margin-top:6px">' + kv('تاريخ البحث', b.researchDate) + kv('الباحث الاجتماعي', b.researcher) + '</div></div>';
@@ -387,8 +407,8 @@
     if (kind !== 'ben') return origPrintList(kind);
     var q = norm($('ben-search').value);
     var rows = bens().filter(function (b) { return !q || norm([b.code, b.name, b.nid, b.phone, b.addr, b.husband, b.marital].join(' ')).indexOf(q) !== -1; })
-      .map(function (b) { return [b.code, b.name, b.nid, b.phone, b.addr, b.husband, b.marital, (b.children || []).length, b.husbandIncome || '', b.notes || '']; });
-    var h = __pr.head('كشف المستفيدين', '', rows.length) + '<table><thead><tr><th>م</th><th>الكود</th><th>الاسم</th><th>الرقم القومي</th><th>التليفون</th><th>العنوان</th><th>الزوج</th><th>الحالة</th><th>الأولاد</th><th>قبض الزوج</th><th>ملاحظات</th></tr></thead><tbody>' +
+      .map(function (b) { return [b.code, b.name, b.nid, b.phone, b.addr, b.husband, b.marital, (b.children || []).length, incSummary(b), b.notes || '']; });
+    var h = __pr.head('كشف المستفيدين', '', rows.length) + '<table><thead><tr><th>م</th><th>الكود</th><th>الاسم</th><th>الرقم القومي</th><th>التليفون</th><th>العنوان</th><th>الزوج</th><th>الحالة</th><th>الأولاد</th><th>مبالغ إثبات الدخل</th><th>ملاحظات</th></tr></thead><tbody>' +
       rows.map(function (r, i) { return '<tr><td>' + (i + 1) + '</td>' + r.map(function (c) { return '<td>' + E(c) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table>' +
       '<div class="pr-sign"><span>أمين الصندوق / المسؤول: ........................</span><span>اعتماد رئيس مجلس الإدارة: ........................</span></div>';
     __pr.show(h);
@@ -396,12 +416,12 @@
   var origCSV = window.exportCSV;
   window.exportCSV = function (kind) {
     if (kind !== 'ben') return origCSV(kind);
-    var rows = [['الكود', 'اسم المستفيد', 'الرقم القومي', 'العنوان', 'رقم الموبايل', 'اسم الزوج', 'الرقم القومي للزوج', 'الحالة الاجتماعية', 'الأولاد (الاسم - السن - الرقم القومي)', 'إثبات الدخل', 'قبض الزوج', 'رأي الباحث', 'تاريخ البحث', 'الباحث', 'نوع الدعم', 'عدد الأفراد', 'ملاحظات', 'تاريخ التسجيل']];
+    var rows = [['الكود', 'اسم المستفيد', 'الرقم القومي', 'العنوان', 'رقم الموبايل', 'اسم الزوج', 'الرقم القومي للزوج', 'الحالة الاجتماعية', 'الأولاد (الاسم - السن - الرقم القومي)', 'إثبات الدخل', 'مبلغ معاش تكافل وكرامة', 'مبلغ معاش الزوج', 'مبلغ معاش الولد', 'قبض الزوج', 'رأي الباحث', 'تاريخ البحث', 'الباحث', 'نوع الدعم', 'عدد الأفراد', 'ملاحظات', 'تاريخ التسجيل']];
     bens().forEach(function (b) {
       rows.push([b.code, b.name, b.nid, b.addr, b.phone, b.husband, b.husbandNid, b.marital,
         (b.children || []).map(function (k) { return k.name + ' - ' + k.age + ' - ' + k.nid; }).join(' | '),
         INCOME.filter(function (i) { return b.income && b.income[i[0]]; }).map(function (i) { return i[1]; }).join(' | '),
-        b.husbandIncome, b.opinion, b.researchDate, b.researcher, b.type, b.family, b.notes, b.date]);
+        amtOf(b, 'takaful'), amtOf(b, 'husband'), amtOf(b, 'child'), b.husbandIncome, b.opinion, b.researchDate, b.researcher, b.type, b.family, b.notes, b.date]);
     });
     download('beneficiaries-' + today() + '.csv', '\uFEFF' + rows.map(function (r) { return r.map(csvCell).join(','); }).join('\n'), 'text/csv;charset=utf-8');
   };
@@ -452,7 +472,7 @@
       localStorage.removeItem('bokralena_pickwait');
     } catch (e) {}
     try {
-      var ft = document.querySelector('footer'), sp = ft && ft.querySelector('span'); if (sp) sp.textContent = 'نسخة 34';
+      var ft = document.querySelector('footer'), sp = ft && ft.querySelector('span'); if (sp) sp.textContent = 'نسخة 35';
       if (ft && !document.getElementById('bl-upd')) {
         var ub = document.createElement('button');
         ub.id = 'bl-upd'; ub.type = 'button'; ub.textContent = '🔄 حدّث البرنامج';
@@ -471,7 +491,7 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
-document.addEventListener('DOMContentLoaded',function(){var f=document.querySelector('footer'),s=f&&f.querySelector('span');if(s)s.textContent='نسخة 34';});
+document.addEventListener('DOMContentLoaded',function(){var f=document.querySelector('footer'),s=f&&f.querySelector('span');if(s)s.textContent='نسخة 35';});
 
 /* «حدّث البرنامج»: drop the service worker and every cache, then reload fresh.
    Records live in localStorage/IndexedDB and are never touched by this. */
