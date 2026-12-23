@@ -141,7 +141,7 @@
       '<div class="sec"><h3>الحالة الاجتماعية</h3><select id="b-marital"><option value="">اختار...</option>' + MARITAL.map(function (m) { return '<option>' + m + '</option>'; }).join('') + '</select></div>' +
       '<div class="sec"><h3>الأولاد (الاسم والسن والرقم القومي)</h3><div id="kids"></div><button class="btn btn-ghost btn-sm" type="button" onclick="addKid()">+ إضافة ولد</button></div>' +
       '<div class="sec chks"><h3>إثبات الدخل</h3>' + INCOME.map(function (i) { return '<label><input type="checkbox" id="inc-' + i[0] + '">' + i[1] + '</label>'; }).join('') +
-      '<div style="margin-top:10px"><label for="b-hincome">قبض الزوج</label><input id="b-hincome" type="text" inputmode="decimal" placeholder="قبض الزوج في الشهر بالجنيه — اكتب المبلغ أو أي تفصيل (اختياري)"></div></div>' +
+      '<div style="margin-top:10px"><label for="b-hincome">قبض الزوج</label><input id="b-hincome" type="text" inputmode="decimal" placeholder="اكتب المبلغ أو أي تفصيل (اختياري)"></div></div>' +
       '<div class="sec"><h3>الصور والمستندات</h3><p class="lock-hint" style="margin:0 0 8px">الصور بتتصغر تلقائيا وبتتحفظ على الجهاز بس. على الموبايل تقدر تصور بالكاميرا أو تختار من المعرض.</p>' +
       PH.map(function (p) { return '<div style="margin-bottom:12px"><label>' + p[1] + '</label><input type="file" accept="image/*" multiple onchange="addPhotos(\'' + p[0] + '\',this)"><div class="pmsg" id="pmsg-' + p[0] + '"></div><div class="pstat" id="pstat-' + p[0] + '">لسه ما اخترتش صورة.</div><div class="ths" id="ths-' + p[0] + '"></div></div>'; }).join('') + '</div>' +
       '<div class="sec"><h3>رأي الباحث الاجتماعي</h3><div class="grid"><div class="full"><label>الرأي</label><textarea id="b-opinion" placeholder="رأي الباحث الاجتماعي"></textarea></div>' +
