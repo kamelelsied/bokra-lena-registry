@@ -140,7 +140,7 @@
       '<div class="sec"><h3>الحالة الاجتماعية</h3><select id="b-marital"><option value="">اختار...</option>' + MARITAL.map(function (m) { return '<option>' + m + '</option>'; }).join('') + '</select></div>' +
       '<div class="sec"><h3>الأولاد (الاسم والسن والرقم القومي)</h3><div id="kids"></div><button class="btn btn-ghost btn-sm" type="button" onclick="addKid()">+ إضافة ولد</button></div>' +
       '<div class="sec chks"><h3>إثبات الدخل</h3>' + INCOME.map(function (i) { return '<label><input type="checkbox" id="inc-' + i[0] + '">' + i[1] + '</label>'; }).join('') +
-      '<div style="margin-top:10px"><label for="b-hincome">قبض الزوج</label><input id="b-hincome" type="text" inputmode="decimal" style="width:100%;box-sizing:border-box" placeholder="المبلغ أو أي تفصيل (اختياري)"></div></div>' +
+      '<div style="margin-top:10px"><label for="b-hincome">قبض الزوج (بالجنيه)</label><input id="b-hincome" type="text" inputmode="decimal" style="width:100%;box-sizing:border-box" placeholder="مثال: 3500" oninput="hincNum(this)" onpaste="setTimeout(function(){hincNum(document.getElementById(\'b-hincome\'))},0)"></div></div>' +
       '<div class="sec"><h3>الصور والمستندات</h3><p class="lock-hint" style="margin:0 0 8px">الصور بتتصغر تلقائيا وبتتحفظ على الجهاز بس. على الموبايل تقدر تصور بالكاميرا أو تختار من المعرض.</p>' +
       PH.map(function (p) { return '<div style="margin-bottom:12px"><label>' + p[1] + '</label><input type="file" accept="image/*" multiple onchange="addPhotos(\'' + p[0] + '\',this)"><div class="pmsg" id="pmsg-' + p[0] + '"></div><div class="pstat" id="pstat-' + p[0] + '">لسه ما اخترتش صورة.</div><div class="ths" id="ths-' + p[0] + '"></div></div>'; }).join('') + '</div>' +
       '<div class="sec"><h3>رأي الباحث الاجتماعي</h3><div class="grid"><div class="full"><label>الرأي</label><textarea id="b-opinion" placeholder="رأي الباحث الاجتماعي"></textarea></div>' +
@@ -181,6 +181,20 @@
   window.addKid = function () { F.children.push({ name: '', age: '', nid: '' }); renderKids(); var ins = $('kids').querySelectorAll('.kid'); if (ins.length) ins[ins.length - 1].querySelector('input').focus(); };
   window.kidChg = function (i, k, v) { F.children[i][k] = v; };
   window.delKid = function (i) { F.children.splice(i, 1); renderKids(); };
+
+  /* قبض الزوج: أرقام بس (مع سماح بفاصلة عشرية واحدة) */
+  window.hincNum = function (el) {
+    if (!el) return;
+    var v = String(el.value == null ? '' : el.value)
+      .replace(/[\u0660-\u0669]/g, function (d) { return String(d.charCodeAt(0) - 0x0660); })
+      .replace(/[\u06F0-\u06F9]/g, function (d) { return String(d.charCodeAt(0) - 0x06F0); })
+      .replace(/\u066B/g, '.')
+      .replace(/[^0-9.]/g, '');
+    var i = v.indexOf('.');
+    if (i !== -1) v = v.slice(0, i + 1) + v.slice(i + 1).replace(/\./g, '');
+    if (v.charAt(0) === '.') v = '0' + v;
+    if (el.value !== v) el.value = v;
+  };
 
   /* photos */
   function renderThumbs(group) {
